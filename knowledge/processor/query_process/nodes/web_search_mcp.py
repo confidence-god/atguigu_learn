@@ -1,16 +1,38 @@
 import asyncio
+import json
 from json import JSONDecodeError
-from typing import Dict
+from typing import Any, Dict, Optional
+
+try:
+    # MCP Python SDK v2 要求 httpx_client_factory 返回 httpx2.AsyncClient
+    import httpx2 as mcp_httpx
+except ImportError:
+    import httpx as mcp_httpx
+
 from agents.mcp import MCPServerStreamableHttp
 from knowledge.processor.query_process.base import BaseNode
 from knowledge.processor.query_process.exceptions import StateFieldError
 from knowledge.processor.query_process.state import QueryGraphState
 
-# 使用mvp进行联网搜索后得到答案后进行拼接并进行检索
+# 使用mcp进行联网搜索后得到答案后进行拼接并进行检索
 
-import os
-for proxy_key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
-    os.environ.pop(proxy_key, None)
+
+def _create_no_proxy_httpx_client(
+    headers: Optional[Dict[str, str]] = None,
+    timeout: Optional[mcp_httpx.Timeout] = None,
+    auth: Optional[mcp_httpx.Auth] = None,
+) -> mcp_httpx.AsyncClient:
+    """创建跳过系统代理和环境变量代理的异步 httpx 客户端，直接走本地网络。"""
+    kwargs: Dict[str, Any] = {
+        "follow_redirects": True,
+        "trust_env": False,
+        "timeout": timeout if timeout is not None else mcp_httpx.Timeout(30.0),
+    }
+    if headers is not None:
+        kwargs["headers"] = headers
+    if auth is not None:
+        kwargs["auth"] = auth
+    return mcp_httpx.AsyncClient(**kwargs)
 
 class WebSearchMcpNode(BaseNode):
     name = "web_search_mcp"
@@ -69,18 +91,19 @@ class WebSearchMcpNode(BaseNode):
         Returns:
             搜索结果列表，每项包含 title、url、snippet。
         """
-        # 1. 定义 MCP 客户端（Streamable HTTP 模式，自动管理连接）
+        # 1. 定义 MCP 客户端（Streamable HTTP 模式，自动管理连接，跳过代理走本地网络）
         async with MCPServerStreamableHttp(
             name="search_mcp",
             params={
                 "url": self.config.mcp_dashscope_base_url,
                 "headers": {"Authorization": f"Bearer {self.config.dashscope_api_key}"},
-                "timeout": 300,#单次请求超时,秒
+                "timeout": 300,  # 单次请求超时,秒
                 "terminate_on_close": True,
+                "httpx_client_factory": _create_no_proxy_httpx_client,
             },
-            max_retry_attempts=2,#失败重试次数
-            cache_tools_list=True,#缓存工具列表避免重复请求
-            client_session_timeout_seconds=30 #客户端会话超时,秒
+            max_retry_attempts=2,  # 失败重试次数
+            cache_tools_list=True,  # 缓存工具列表避免重复请求
+            client_session_timeout_seconds=30,  # 客户端会话超时,秒
         ) as client:
 
             # 2. 调用工具

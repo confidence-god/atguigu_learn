@@ -85,7 +85,7 @@ class AnswerOutputNode(BaseNode):
         user_chars = 0
 
         for idx,doc in enumerate(reranked_docs,1):
-            content = doc.get('context',"").strip()
+            content = doc.get('content',"").strip()
             if not content:
                 continue
             mate_tags = [f"[{idx}]"]
@@ -93,10 +93,10 @@ class AnswerOutputNode(BaseNode):
             for field,template in [
                 ('source',"[source={}]"),
                 ('chunk_id',"[chunk_id={}]"),
-                ('urls',"[url={}]"),
+                ('url',"[url={}]"),
                 ('title',"[title={}]")
             ]:
-                field_value = str(doc.get('field',"")).strip()
+                field_value = str(doc.get(field,"")).strip()
                 if field_value:
                     mate_tags.append(template.format(field_value))
             # 这里的score本质上还是进行填充 只不过需要保留小数所以要手动操作
