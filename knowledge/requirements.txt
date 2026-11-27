@@ -1,0 +1,14 @@
+torch
+torchvision
+torchaudio
+
+minio
+langchain-openai
+langgraph
+grandalf
+pymilvus[model]
+sentence-transformers
+pymongo
+mineru[all]>3.4.2,<4.0
+openai-agents
+mcp>=1.19.0,<2
