@@ -20,7 +20,7 @@
 
 ## M0：工程基座对齐与数据访问层
 
-### [ ] T-01：PostgreSQL 固定表 DDL 与元数据 DAO 搭建
+### [x] T-01：PostgreSQL 固定表 DDL 与元数据 DAO 搭建
 - **前置依赖**：无
 - **涉及文件**（3 个）：
   - `[MODIFY]` `financial_rag/docker/postgres/init.sql`
@@ -34,7 +34,7 @@
 
 ---
 
-### [ ] T-02：全异步 `BaseNode` + Redis 任务状态 + `asyncio.Queue` SSE 改造
+### [x] T-02：全异步 `BaseNode` + Redis 任务状态 + `asyncio.Queue` SSE 改造
 - **前置依赖**：无
 - **涉及文件**（4 个）：
   - `[MODIFY]` `financial_rag/processor/base_node.py`
@@ -50,7 +50,7 @@
 
 ---
 
-### [ ] T-03：Milvus 2.5 集合 Schema 初始化与混合检索工具泛化
+### [x] T-03：Milvus 2.5 集合 Schema 初始化与混合检索工具泛化
 - **前置依赖**：无
 - **涉及文件**（3 个）：
   - `[NEW]` `financial_rag/storage/milvus_schema.py`
