@@ -1,0 +1,240 @@
+# ==============================================================================
+# Financial RAG - 虚拟机 Docker Compose 编排文件
+# ==============================================================================
+# 使用说明（基于你当前虚拟机已运行 Milvus / MongoDB / MinIO 的现状）：
+#
+# 1) 【增量启动（推荐，不与现有容器端口冲突）】仅启动金融升级新增的 PostgreSQL + Redis：
+#    docker compose up -d
+#
+# 2) 【全栈启动（全新虚拟机 / 统一接管旧容器时使用）】启动全部 5 个中间件：
+#    docker compose --profile full-stack up -d
+#
+# 3) 【带可视化管理工具启动】附加启动 Adminer(PG管理:8081) + Attu(Milvus管理:3000)：
+#    docker compose --profile tools up -d
+#
+# 4) 停止并保留数据卷：
+#    docker compose down
+# ==============================================================================
+
+name: financial-rag
+
+services:
+  # ----------------------------------------------------------------------------
+  # P0 必选新增：PostgreSQL 16（存 Excel/CSV 财务数据表 + 表目录 + 文档注册表 + 公司主表）
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: finrag-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DATABASE:-fin_rag}
+      POSTGRES_USER: ${PG_ADMIN_USER:-fin_admin}
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:-FinRagAdmin2026!}
+      TZ: Asia/Shanghai
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_ADMIN_USER:-fin_admin} -d ${PG_DATABASE:-fin_rag}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - finrag-net
+
+  # ----------------------------------------------------------------------------
+  # P1 强烈推荐新增：Redis 7（替代内存字典，支撑任务状态、SSE 缓冲、实体缓存与队列）
+  # ----------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: finrag-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+    networks:
+      - finrag-net
+
+  # ============================================================================
+  # 以下为已有中间件的全栈编排定义（通过 --profile full-stack 按需启用）
+  # 若虚拟机已单独运行 Milvus / MongoDB / MinIO，请保持默认不启用，避免端口冲突
+  # ============================================================================
+
+  mongodb:
+    image: mongo:7
+    container_name: finrag-mongodb
+    profiles: ["full-stack"]
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    networks:
+      - finrag-net
+
+  minio:
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    container_name: finrag-minio
+    profiles: ["full-stack"]
+    restart: unless-stopped
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    command: minio server /minio_data --console-address ":9001"
+    volumes:
+      - minio_data:/minio_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - finrag-net
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.14
+    container_name: finrag-milvus-etcd
+    profiles: ["full-stack"]
+    restart: unless-stopped
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    volumes:
+      - etcd_data:/etcd
+    command: >
+      etcd
+      -advertise-client-urls=http://etcd:2379
+      -listen-client-urls=http://0.0.0.0:2379
+      --data-dir /etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - finrag-net
+
+  milvus:
+    image: milvusdb/milvus:v2.5.5
+    container_name: finrag-milvus-standalone
+    profiles: ["full-stack"]
+    restart: unless-stopped
+    command: ["milvus", "run", "standalone"]
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+    ports:
+      - "${MILVUS_PORT:-19530}:19530"
+      - "9091:9091"
+    volumes:
+      - milvus_data:/var/lib/milvus
+    depends_on:
+      - etcd
+      - minio
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      start_period: 60s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    networks:
+      - finrag-net
+
+  # ============================================================================
+  # 开发调试期可选可视化管理工具（--profile tools）
+  # ============================================================================
+
+  adminer:
+    image: adminer:4
+    container_name: finrag-adminer
+    profiles: ["tools"]
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    networks:
+      - finrag-net
+
+  attu:
+    image: zilliz/attu:v2.5
+    container_name: finrag-attu
+    profiles: ["tools"]
+    restart: unless-stopped
+    environment:
+      MILVUS_URL: ${MILVUS_ATTU_TARGET:-192.168.10.160:19530}
+    ports:
+      - "3000:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    networks:
+      - finrag-net
+
+volumes:
+  pg_data:
+  redis_data:
+  mongo_data:
+  minio_data:
+  etcd_data:
+  milvus_data:
+
+networks:
+  finrag-net:
+    driver: bridge

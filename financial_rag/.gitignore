@@ -1,0 +1,25 @@
+# 环境变量与密钥（严禁提交）
+.env
+.env.local
+*.pem
+*.key
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# 运行期临时文件与日志
+temp_data/
+temp-files/
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

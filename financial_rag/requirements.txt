@@ -1,0 +1,60 @@
+# ==============================================================================
+# Financial RAG - Python 依赖清单
+# 说明：整合了原 knowledge 项目中遗漏的基础依赖 + 金融 RAG 升级新增依赖
+# 建议 Python 版本：3.10 ~ 3.12
+# ==============================================================================
+
+# --- 1. 深度学习与本地模型（如仅调用云端 Embedding/Rerank 可按需精简）---
+torch
+torchvision
+torchaudio
+sentence-transformers>=3.0.0
+FlagEmbedding>=1.2.10
+
+# --- 2. LangGraph / LangChain 与大模型生态 ---
+langgraph>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.2.0
+langchain-text-splitters>=0.3.0
+openai>=1.50.0
+grandalf
+pydantic>=2.7.0
+
+# --- 3. 向量库 / 文档库 / 对象存储 / 关系库 / 缓存 ---
+pymilvus[model]>=2.5.0
+pymongo>=4.8.0
+minio>=7.2.0
+sqlalchemy>=2.0.30
+psycopg[binary]>=3.2.0
+redis>=5.0.0
+
+# --- 4. 文档解析（PDF / Markdown / HTML 表格 / Excel / CSV）---
+mineru[all]>3.4.2,<4.0
+beautifulsoup4>=4.12.3
+lxml>=5.2.0
+pandas>=2.2.0
+openpyxl>=3.1.5
+xlrd>=2.0.1
+charset-normalizer>=3.3.0
+
+# --- 5. Text-to-SQL 安全审计与金融高精度计算沙箱 ---
+sqlglot>=25.0.0
+simpleeval>=1.0.0
+numpy>=1.26.0
+numpy-financial>=1.0.0
+
+# --- 6. Web API 服务与工具库 ---
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.1
+httpx>=0.27.0
+tenacity>=8.5.0
+
+# --- 7. MCP 联网扩展（可选）---
+openai-agents
+mcp>=1.19.0,<2
+
+# --- 8. 测试与质量保障 ---
+pytest>=8.3.0
+pytest-asyncio>=0.24.0
