@@ -66,7 +66,7 @@
 
 ## M1：核心纯逻辑工具与 Prompt 治理（全离线 TDD 先行）
 
-### [ ] T-04：Excel / CSV 财务指标清洗与强制归一化工具
+### [x] T-04：Excel / CSV 财务指标清洗与强制归一化工具
 - **前置依赖**：无
 - **涉及文件**（2 个）：
   - `[NEW]` `financial_rag/tools/excel_cleaner.py`
@@ -80,7 +80,7 @@
 
 ---
 
-### [ ] T-05：`sqlglot` 四重只读 SQL 审计器
+### [x] T-05：`sqlglot` 四重只读 SQL 审计器
 - **前置依赖**：无
 - **涉及文件**（2 个）：
   - `[NEW]` `financial_rag/tools/sql_guard.py`
@@ -94,7 +94,7 @@
 
 ---
 
-### [ ] T-06：`Decimal` 高精度金融计算沙箱（`calc_tools`）
+### [x] T-06：`Decimal` 高精度金融计算沙箱（`calc_tools`）
 - **前置依赖**：无
 - **涉及文件**（2 个）：
   - `[NEW]` `financial_rag/tools/calc_tools.py`
@@ -107,7 +107,7 @@
 
 ---
 
-### [ ] T-07：原子块上下文拼装器 + 统一 Prompt 与 Pydantic 输出模型
+### [x] T-07：原子块上下文拼装器 + 统一 Prompt 与 Pydantic 输出模型
 - **前置依赖**：无
 - **涉及文件**（4 个实现 + 1 个单测）：
   - `[NEW]` `financial_rag/tools/context_assembler.py`

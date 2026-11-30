@@ -49,3 +49,5 @@ pytest financial_rag/tests/test_connections.py -v
 8. **原子块不可截断与表格保护**：非结构化文档的 HTML/Markdown 表格禁止切断，完整原表存 MongoDB `parent_docs`、摘要存 Milvus；`context_merge_node` 拼装上下文时按原子块预算入选，**严禁对单张表格或父块做字符串中途截断**。
 9. **三类终态 SSE 完整闭环**：`final_output_node`、`reject_node`、`clarify_node` 均须写 MongoDB 历史并触发 `SSEEvent.FINAL`；`on_chat_model_stream` 仅转发 `generate_answer` 非 `tool_call_chunks` 的增量文本；外层 `finally` 兜底 `SSEEvent.ERROR` 与队列清理，杜绝前端 SSE 挂死。
 10. **零硬编码凭证与规范开发**：禁止在任何源码或测试中硬编码 API Key / 数据库密码，统一通过 `.env` 读取；每次会话只执行 `docs/TASKS.md` 中的 **1 个原子任务**，修改后必须实跑对应验收命令全绿再提交 Git。
+11. **仅核心纯逻辑模块（M1：`excel_cleaner`、`sql_guard`、`calc_tools`、`context_assembler`）必须编写离线单元测试**（零外部依赖，1 秒内跑完）；
+    - **基座、工作流节点与接口任务（M0 / M2 / M3 / M4），严禁为单个原子任务编写繁琐的 Mock 单元测试**！单个任务完成后仅需执行一句 `python -c "import ..."` 验证语法与导入无误即可；待**整个里程碑全部完成后**，再统一运行一次集成/端到端脚本验收。
