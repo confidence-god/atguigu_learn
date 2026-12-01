@@ -30,17 +30,25 @@ def save_chat_message(
     rewritten_query: str = "",
     company_codes: Optional[List[str]] = None,
     company_names: Optional[List[str]] = None,
+    entity_codes: Optional[List[str]] = None,
+    entity_names: Optional[List[str]] = None,
+    route_type: str = "",
     citations: Optional[List[Dict[str, Any]]] = None,
     message_id: Optional[str] = None,
 ) -> str:
-    """写入或更新单条对话记录。"""
+    """写入或更新单条对话记录（兼容 company_codes/entity_codes 与 route_type）。"""
+    resolved_codes = list(entity_codes if entity_codes is not None else (company_codes or []))
+    resolved_names = list(entity_names if entity_names is not None else (company_names or []))
     document = {
         "session_id": session_id,
         "role": role,
         "text": text,
         "rewritten_query": rewritten_query,
-        "company_codes": company_codes or [],
-        "company_names": company_names or [],
+        "entity_codes": resolved_codes,
+        "entity_names": resolved_names,
+        "company_codes": resolved_codes,
+        "company_names": resolved_names,
+        "route_type": str(route_type or ""),
         "citations": citations or [],
         "ts": datetime.now().timestamp(),
     }

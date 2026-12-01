@@ -67,6 +67,8 @@ _NODE_NAME_TO_CN: Dict[str, str] = {
     "parent_hydrate_node": "回查完整父块与原表格",
     "sql_subgraph": "结构化财务表SQL查询",
     "sql_subgraph_hybrid": "结构化财务表SQL查询",
+    "sql_generate_node": "生成只读财务SQL",
+    "sql_audit_and_execute_node": "SQL安全审计与只读执行",
     "context_merge_node": "双路证据汇合与溯源拼装",
     "generate_answer": "金融推理与答案生成",
     "generate_answer_node": "金融推理与答案生成",

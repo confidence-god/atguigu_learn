@@ -7,6 +7,7 @@
 """
 
 import logging
+from pathlib import Path
 import threading
 from typing import Optional
 from urllib.parse import quote_plus
@@ -23,7 +24,8 @@ from sqlalchemy.engine import Engine
 from financial_rag.utils.client.base import BaseClientManager
 
 logger = logging.getLogger(__name__)
-load_dotenv()
+_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=_ENV_PATH if _ENV_PATH.exists() else None)
 
 
 class StorageClients(BaseClientManager):
@@ -73,7 +75,11 @@ class StorageClients(BaseClientManager):
             milvus_uri = cls._require_env("MILVUS_URL")
             user = cls._get_env("MILVUS_USER", "")
             password = cls._get_env("MILVUS_PASSWORD", "")
-            kwargs = {"uri": milvus_uri}
+            kwargs = {
+                "uri": milvus_uri,
+                # 绕过本地 HTTP 系统代理，避免 gRPC 连接内网/虚拟机 Milvus 时被代理拦截
+                "grpc_options": {"grpc.enable_http_proxy": 0},
+            }
             if user and password:
                 kwargs["token"] = f"{user}:{password}"
 

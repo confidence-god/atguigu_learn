@@ -126,7 +126,7 @@
 
 ## M2：异步导入工作流（Import Graph + Claim-Check State）
 
-### [ ] T-08：文档统一切分器（表格不切断 + 父子切分）
+### [x] T-08：文档统一切分器（表格不切断 + 父子切分）
 - **前置依赖**：T-07
 - **涉及文件**（2 个）：
   - `[NEW]` `financial_rag/tools/doc_splitter.py`
@@ -140,7 +140,7 @@
 
 ---
 
-### [ ] T-09：导入图 Claim-Check State 与非结构化异步节点集
+### [x] T-09：导入图 Claim-Check State 与非结构化异步节点集
 - **前置依赖**：T-01, T-02, T-03, T-07, T-08
 - **涉及文件**（4 个，或拆两次实现）：
   - `[NEW]` `financial_rag/processor/import_process/state.py`
@@ -156,7 +156,7 @@
 
 ---
 
-### [ ] T-10：Excel/FAQ 异步节点与导入主图（`import_process/main_graph.py`）装配
+### [x] T-10：Excel/FAQ 异步节点与导入主图（`import_process/main_graph.py`）装配
 - **前置依赖**：T-04, T-09
 - **涉及文件**（3 个）：
   - `[NEW]` `financial_rag/processor/import_process/nodes/excel_nodes.py`（`ExcelSqlLoaderNode` + `ExcelToFaqMdNode`）
@@ -173,7 +173,7 @@
 
 ## M3：异步检索工作流（Query Graph + 5 态路由 + 对称子图）
 
-### [ ] T-11：5 态 `query_analyze` 与 `rag_subgraph`（含降级 + 绝对阈值 + MongoDB 回表）
+### [x] T-11：5 态 `query_analyze` 与 `rag_subgraph`（含降级 + 绝对阈值 + MongoDB 回表）
 - **前置依赖**：T-02, T-03, T-07
 - **涉及文件**（4 个）：
   - `[NEW]` `financial_rag/processor/query_process/state.py`
@@ -188,7 +188,7 @@
 
 ---
 
-### [ ] T-12：`sql_subgraph`（读 Catalog + `sqlglot` 审计 + 只读执行 + 1 次自愈）
+### [x] T-12：`sql_subgraph`（读 Catalog + `sqlglot` 审计 + 只读执行 + 1 次自愈）
 - **前置依赖**：T-01, T-05, T-07, T-11
 - **涉及文件**（2 个）：
   - `[NEW]` `financial_rag/processor/query_process/subgraphs/sql_subgraph.py`
@@ -202,7 +202,7 @@
 
 ---
 
-### [ ] T-13：对称汇合、计算工具闭环、三类终态与检索主图装配
+### [x] T-13：对称汇合、计算工具闭环、三类终态与检索主图装配
 - **前置依赖**：T-06, T-07, T-11, T-12
 - **涉及文件**（4 个）：
   - `[NEW]` `financial_rag/processor/query_process/nodes/merge_and_generate.py`（`ContextMergeNode` + `GenerateAnswerNode` + `CalcToolsNode`）

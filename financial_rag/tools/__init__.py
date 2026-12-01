@@ -18,6 +18,16 @@ from financial_rag.tools.context_assembler import (
     assemble_evidence_context,
     format_sql_result_as_markdown,
 )
+from financial_rag.tools.doc_splitter import (
+    DocMetadataContext,
+    SplitResult,
+    TableBlock,
+    build_fallback_table_summary,
+    build_table_summary_chunk,
+    extract_table_plain_preview,
+    load_mineru_page_index,
+    split_document,
+)
 from financial_rag.tools.excel_cleaner import (
     CleanedMetricsResult,
     clean_financial_dataframe,
@@ -60,4 +70,13 @@ __all__ = [
     "AssembledContext",
     "assemble_evidence_context",
     "format_sql_result_as_markdown",
+    # T-08 doc_splitter
+    "DocMetadataContext",
+    "SplitResult",
+    "TableBlock",
+    "build_fallback_table_summary",
+    "build_table_summary_chunk",
+    "extract_table_plain_preview",
+    "load_mineru_page_index",
+    "split_document",
 ]
