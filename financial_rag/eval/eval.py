@@ -76,7 +76,7 @@ METRIC_COLUMN_MAP: Dict[str, str] = {
     "answer_correctness": "Answer Correctness",
 }
 
-DEFAULT_INPUT_CSV = EVAL_DIR / "qa_1.csv"
+DEFAULT_INPUT_CSV = EVAL_DIR / "qa_2.csv"
 DEFAULT_OUTPUT_CSV = EVAL_DIR / "eval_result.csv"
 
 logger = logging.getLogger("financial_rag.eval")
@@ -179,12 +179,64 @@ class BgeM3LangChainEmbeddings(Embeddings):
         return await asyncio.to_thread(self.embed_query, text)
 
 
+def format_evidence_block_with_metadata(block: Dict[str, Any]) -> str:
+    """将单个证据块的元数据头与正文拼接，确保 Ragas 裁判与模型看到的上下文信息一致。
+
+    Args:
+        block: `evidence_blocks` 或 `rag_parent_blocks` 中的单条证据字典。
+
+    Returns:
+        包含来源文件、主体、期间、页码、章节等元数据头的完整上下文文本；若正文为空则返回空字符串。
+    """
+    content = str(
+        block.get("content")
+        or block.get("parent_content")
+        or block.get("text")
+        or ""
+    ).strip()
+    if not content:
+        return ""
+
+    meta_parts: List[str] = []
+    citation_id = str(block.get("citation_id") or "").strip()
+    if citation_id:
+        meta_parts.append(f"编号: {citation_id}")
+
+    table_name = str(block.get("table_name") or "").strip()
+    if table_name:
+        meta_parts.append(f"数据表: {table_name}")
+
+    source_file = str(block.get("source_file") or "").strip()
+    if source_file:
+        meta_parts.append(f"来源文件: {source_file}")
+
+    entity_name = str(block.get("entity_name") or "").strip()
+    if entity_name:
+        meta_parts.append(f"主体: {entity_name}")
+
+    period_label = str(block.get("period_label") or block.get("report_year") or "").strip()
+    if period_label and period_label != "0":
+        meta_parts.append(f"期间: {period_label}")
+
+    page_num = block.get("page_num")
+    if page_num not in (None, "", 0, "0"):
+        meta_parts.append(f"页码: {page_num}")
+
+    section_title = str(block.get("section_title") or "").strip()
+    if section_title:
+        meta_parts.append(f"章节: {section_title}")
+
+    if not meta_parts:
+        return content
+    return f"[{' | '.join(meta_parts)}]\n{content}"
+
+
 def extract_contexts_from_state(final_state: Dict[str, Any]) -> List[str]:
     """从 `query_graph` 返回的终态字典中提取完整检索上下文列表。
 
     优先读取 `context_merge_node` 拼装好的原子证据块 `evidence_blocks`
-    （完整包含 RAG 父块/原表、图表摘要以及 SQL 结果表）；若为空则回退读取
-    `rag_parent_blocks`。
+    （保留文件名、页码、章节等元数据头以及完整 RAG 父块/原表、图表摘要与 SQL 结果表）；
+    若为空则回退读取 `rag_parent_blocks`。
 
     Args:
         final_state: `query_graph.ainvoke()` 执行完成后的终态字典。
@@ -194,14 +246,14 @@ def extract_contexts_from_state(final_state: Dict[str, Any]) -> List[str]:
     """
     contexts: List[str] = []
 
-    # 1. 优先提取已通过预算拼装并送入生成节点的原子证据块
+    # 1. 优先提取已通过预算拼装并送入生成节点的原子证据块（附带元数据头）
     evidence_blocks = final_state.get("evidence_blocks") or []
     for block in evidence_blocks:
         if not isinstance(block, dict):
             continue
-        content = str(block.get("content") or "").strip()
-        if content:
-            contexts.append(content)
+        formatted = format_evidence_block_with_metadata(block)
+        if formatted:
+            contexts.append(formatted)
 
     # 2. 若未进入拼装阶段或证据块为空，回退提取 RAG 原始父块内容
     if not contexts:
@@ -209,14 +261,9 @@ def extract_contexts_from_state(final_state: Dict[str, Any]) -> List[str]:
         for block in rag_blocks:
             if not isinstance(block, dict):
                 continue
-            content = str(
-                block.get("content")
-                or block.get("parent_content")
-                or block.get("text")
-                or ""
-            ).strip()
-            if content:
-                contexts.append(content)
+            formatted = format_evidence_block_with_metadata(block)
+            if formatted:
+                contexts.append(formatted)
 
     return contexts
 
