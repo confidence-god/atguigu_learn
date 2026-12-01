@@ -20,6 +20,9 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import sys
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import zipfile
 
@@ -136,10 +139,25 @@ class PdfToMdNode(BaseNode):
                     return item["md_content"]
         return ""
 
+    @staticmethod
+    def _resolve_mineru_executable() -> str:
+        """优先定位当前 Python 解释器同环境的 mineru 可执行文件，再回退系统 PATH。"""
+        py_dir = Path(sys.executable).resolve().parent
+        candidates = (
+            py_dir / "Scripts" / "mineru.exe",
+            py_dir / "mineru.exe",
+            py_dir / "mineru",
+        )
+        for cand in candidates:
+            if cand.exists() and cand.is_file():
+                return str(cand)
+        return shutil.which("mineru") or "mineru"
+
     async def _run_mineru_cli(self, pdf_path: Path, out_dir: Path) -> Path:
         out_dir.mkdir(parents=True, exist_ok=True)
+        mineru_bin = self._resolve_mineru_executable()
         cmd = [
-            "mineru",
+            mineru_bin,
             "-p",
             str(pdf_path),
             "-o",
@@ -170,6 +188,32 @@ class PdfToMdNode(BaseNode):
                 stderr=asyncio.subprocess.STDOUT,
                 env=child_env,
             )
+            stdout_bytes, _ = await proc.communicate()
+            returncode = int(proc.returncode or 0)
+        except NotImplementedError:
+            # Windows SelectorEventLoop（如 uvicorn --reload）不支持 asyncio 子进程传输，
+            # 降级到独立工作线程执行 subprocess.run，既不阻塞事件循环又保持相同环境隔离
+            self.log_step(
+                "mineru_cli_fallback",
+                "当前事件循环不支持 create_subprocess_exec（Windows SelectorEventLoop），降级至 asyncio.to_thread(subprocess.run)",
+            )
+            try:
+                completed = await asyncio.to_thread(
+                    subprocess.run,
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    env=child_env,
+                    check=False,
+                )
+            except FileNotFoundError as e:
+                raise PdfConversionError(
+                    "未找到本地 mineru 可执行命令，且 MinerU HTTP API 不可用",
+                    node_name=self.name,
+                    cause=e,
+                ) from e
+            stdout_bytes = completed.stdout or b""
+            returncode = int(completed.returncode)
         except FileNotFoundError as e:
             raise PdfConversionError(
                 "未找到本地 mineru 可执行命令，且 MinerU HTTP API 不可用",
@@ -177,11 +221,10 @@ class PdfToMdNode(BaseNode):
                 cause=e,
             ) from e
 
-        stdout_bytes, _ = await proc.communicate()
-        if proc.returncode != 0:
+        if returncode != 0:
             tail = (stdout_bytes or b"").decode("utf-8", errors="replace")[-500:]
             raise PdfConversionError(
-                f"MinerU CLI 执行失败 (exit={proc.returncode}): {tail}",
+                f"MinerU CLI 执行失败 (exit={returncode}): {tail}",
                 node_name=self.name,
             )
 

@@ -414,7 +414,11 @@ def create_sql_subgraph(
         },
     )
 
-    return workflow.compile()
+    compiled = workflow.compile()
+    # 强制流式/astream_events 模式下也仅向主图回写 output_schema 声明的互斥输出键，
+    # 避免 hybrid 并行汇合时回传 task_id 等共享输入键触发 INVALID_CONCURRENT_GRAPH_UPDATE
+    compiled.stream_channels = list(compiled.output_channels)
+    return compiled
 
 
 sql_subgraph = create_sql_subgraph()

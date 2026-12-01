@@ -732,6 +732,120 @@ class TestQueryGraphOrchestration:
         assert citation_ids == {"SQL1", "来源1"}
         assert len(history_store.messages) == 2
 
+    def test_hybrid_astream_events_no_concurrent_update_error(self) -> None:
+        """回归验证：hybrid 模式走 astream_events(v2) 流式时，并行子图不回传 task_id 等共享键。"""
+        history_store = _FakeHistoryStore()
+        analyze_llm = _FakeStructuredLLM(
+            [
+                QueryAnalysisOutput(
+                    route_type="hybrid",
+                    rewritten_query="对比中国巨石2025年营业收入与财务指标表",
+                    entity_codes=["600176.SH"],
+                    entity_names=["中国巨石"],
+                    years=[2025],
+                    doc_categories=["financial_report"],
+                )
+            ]
+        )
+        sql_llm = _FakeStructuredLLM(
+            [
+                SqlGenerationOutput(
+                    sql="SELECT stock_code, company_name, revenue FROM fin_data.company_financial_metrics WHERE stock_code = '600176.SH' LIMIT 5"
+                )
+            ]
+        )
+        milvus = _FakeMilvusHybridClient(
+            lambda expr, params: [
+                {
+                    "chunk_id": "hs1",
+                    "parent_id": "p_hs1",
+                    "chunk_type": "text",
+                    "entity_code": "600176.SH",
+                    "entity_name": "中国巨石",
+                    "report_year": 2025,
+                    "source_file": "中国巨石2025年年度报告.pdf",
+                    "page_num": 12,
+                    "content": "中国巨石2025年营业收入158.56亿元。",
+                }
+            ]
+        )
+        rag_sub = create_rag_subgraph(
+            embed_model=object(),
+            embed_fn=_fake_embed_fn,
+            milvus_client=milvus,
+            rerank_model=_FakeReranker(lambda txt: 0.9),
+            min_hits_threshold=1,
+            parent_fetcher=lambda pids: {
+                "p_hs1": {
+                    "parent_id": "p_hs1",
+                    "block_type": "text_parent",
+                    "entity_name": "中国巨石",
+                    "report_year": 2025,
+                    "source_file": "中国巨石2025年年度报告.pdf",
+                    "page_num": 12,
+                    "content": "中国巨石2025年合并营业收入158.56亿元。",
+                }
+            },
+        )
+        sql_sub = create_sql_subgraph(
+            llm=sql_llm,
+            pg_repo=_FakePGRepo(),
+            sql_executor=lambda sql: (
+                ["stock_code", "company_name", "revenue"],
+                [{"stock_code": "600176.SH", "company_name": "中国巨石", "revenue": Decimal("158.56")}],
+            ),
+        )
+
+        # 确认两子图 stream_channels 严格收窄为各自 output_channels 且互斥
+        assert set(rag_sub.stream_channels) == set(rag_sub.output_channels)
+        assert set(sql_sub.stream_channels) == set(sql_sub.output_channels)
+        assert set(rag_sub.stream_channels).isdisjoint(set(sql_sub.stream_channels))
+
+        merge_node = _CountingContextMergeNode()
+        gen_llm = _FakeToolBoundLLM(
+            tool_rounds=[],
+            final_answer_text="中国巨石2025年营业收入为158.56亿元[来源1][SQL1]。",
+        )
+        graph = create_query_graph(
+            nodes={
+                "query_analyze": QueryAnalyzeNode(
+                    llm=analyze_llm,
+                    pg_repo=_FakePGRepo(),
+                    history_fetcher=history_store.fetch,
+                    date_provider=lambda: date(2026, 4, 15),
+                ),
+                "context_merge_node": merge_node,
+                "generate_answer": GenerateAnswerNode(llm=gen_llm),
+                "calc_tools_node": CalcToolsNode(),
+                "final_output_node": FinalOutputNode(history_saver=history_store.save),
+                "reject_node": RejectNode(history_saver=history_store.save),
+                "clarify_node": ClarifyNode(history_saver=history_store.save),
+            },
+            rag_subgraph_instance=rag_sub,
+            sql_subgraph_instance=sql_sub,
+        )
+
+        async def _collect_final() -> Dict[str, Any]:
+            state = create_initial_query_state(
+                "对比中国巨石2025年年报营收与财务指标表",
+                session_id="sess_hybrid_stream",
+                task_id="task_hybrid_stream",
+                is_stream=True,
+            )
+            final_out: Dict[str, Any] = {}
+            async for ev in graph.astream_events(state, version="v2"):
+                if ev.get("event") == "on_chain_end" and ev.get("name") == "final_output_node":
+                    out = (ev.get("data") or {}).get("output")
+                    if isinstance(out, dict):
+                        final_out = out
+            return final_out
+
+        final_output = asyncio.run(_collect_final())
+        assert merge_node.execution_count == 1
+        assert final_output.get("is_final") is True
+        assert "158.56" in str(final_output.get("answer") or "")
+        assert {c["citation_id"] for c in (final_output.get("citations") or [])} == {"SQL1", "来源1"}
+
     def test_sql_only_skips_rag_and_rag_only_skips_sql(self) -> None:
         rag_calls = 0
         sql_calls = 0

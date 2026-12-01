@@ -224,7 +224,7 @@
 
 ## M4：统一 FastAPI 服务（`:8002`）与文档管理
 
-### [ ] T-14：业务服务层（`import_service` + `query_service` `astream_events` 桥接 + `document_service`）
+### [x] T-14：业务服务层（`import_service` + `query_service` `astream_events` 桥接 + `document_service`）
 - **前置依赖**：T-10, T-13
 - **涉及文件**（4 个）：
   - `[NEW]` `financial_rag/services/import_service.py`
@@ -239,7 +239,7 @@
 
 ---
 
-### [ ] T-15：统一 FastAPI 路由与入口装配（`main.py`，端口 `8002`）
+### [x] T-15：统一 FastAPI 路由与入口装配（`main.py`，端口 `8002`）
 - **前置依赖**：T-14
 - **涉及文件**（4 个）：
   - `[NEW]` `financial_rag/api/import_router.py`
@@ -256,7 +256,7 @@
 
 ## M5：前端轻量改造与真实数据验收
 
-### [ ] T-16：前端 `chat.html` / `import.html` 轻量金融改造与 V1 全链路验收
+### [x] T-16：前端 `chat.html` / `import.html` 轻量金融改造与 V1 全链路验收
 - **前置依赖**：T-15
 - **涉及文件**（2 个）：
   - `[MODIFY]` `financial_rag/front/import.html`

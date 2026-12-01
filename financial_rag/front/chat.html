@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>问器知识库</title>
+  <title>金融知识库智能问答系统 · 智能问答</title>
   <style>
     :root{
       --bg:#0f172a;
-      --panel:rgba(30, 41, 59, 0.7);
+      --panel:rgba(30, 41, 59, 0.78);
       --text:#e2e8f0;
       --muted:#94a3b8;
       --brand:#38bdf8;
       --brand2:#818cf8;
       --bubble-user:linear-gradient(135deg, #38bdf8, #818cf8);
-      --bubble-bot:rgba(15, 23, 42, 0.6);
+      --bubble-bot:rgba(15, 23, 42, 0.68);
       --border:rgba(255, 255, 255, 0.1);
+      --ok:#10b981;
+      --warn:#f59e0b;
+      --err:#ef4444;
       --shadow:0 25px 50px -12px rgba(0, 0, 0, 0.5);
     }
     *{box-sizing:border-box}
     body{
       margin:0;
       font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, Arial, sans-serif;
-      background-color: #0f172a;
+      background-color: var(--bg);
       background-image: radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
                         radial-gradient(circle at 85% 30%, rgba(129, 140, 248, 0.08) 0%, transparent 50%),
                         linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
@@ -32,12 +35,12 @@
       display:flex;
       justify-content:center;
       align-items:center;
-      padding:18px;
+      padding:16px;
     }
     .app{
       width:100%;
-      max-width:980px;
-      height:min(820px, 92vh);
+      max-width:1080px;
+      height:min(860px, 94vh);
       background:var(--panel);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -51,74 +54,142 @@
     .topbar{
       display:flex;
       align-items:center;
+      flex-wrap:wrap;
       gap:12px;
-      padding:14px 18px;
+      padding:12px 18px;
       border-bottom:1px solid var(--border);
-      background:rgba(15, 23, 42, 0.5);
+      background:rgba(15, 23, 42, 0.55);
     }
     .brand{
       display:flex;
       align-items:center;
       gap:10px;
-      min-width:240px;
     }
     .logo{
       width:36px;height:36px;border-radius:10px;
       background:linear-gradient(135deg, var(--brand), var(--brand2));
-      box-shadow:0 0 20px rgba(56, 189, 248, 0.4);
+      box-shadow:0 0 18px rgba(56, 189, 248, 0.35);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:700;font-size:15px;color:#fff;flex-shrink:0;
     }
     .title{
       display:flex;
       flex-direction:column;
-      line-height:1.1;
+      line-height:1.2;
     }
-    .title strong{font-size:14px}
-    .title span{font-size:12px;color:var(--muted);margin-top:3px}
+    .title strong{font-size:15px;color:#f8fafc}
+    .title span{font-size:12px;color:var(--muted);margin-top:2px}
+    .nav-tabs{
+      display:flex;
+      gap:8px;
+      margin-left:12px;
+    }
+    .nav-link{
+      text-decoration:none;
+      color:var(--muted);
+      font-size:13px;
+      padding:7px 14px;
+      border-radius:10px;
+      border:1px solid transparent;
+      transition:all .2s ease;
+    }
+    .nav-link:hover{color:#f8fafc;background:rgba(255,255,255,0.06)}
+    .nav-link.active{
+      color:#fff;
+      background:linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+      border-color:rgba(56, 189, 248, 0.45);
+      font-weight:600;
+    }
     .top-actions{
       margin-left:auto;
       display:flex;
-      gap:10px;
+      gap:8px;
       align-items:center;
+      flex-wrap:wrap;
     }
-    .pill{
+    .health-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
       font-size:12px;
       color:var(--muted);
       border:1px solid var(--border);
-      padding:6px 10px;
+      padding:5px 10px;
       border-radius:999px;
       background:rgba(15, 23, 42, 0.6);
+      cursor:pointer;
+      user-select:none;
     }
+    .health-pill:hover{border-color:rgba(56, 189, 248, 0.4);color:var(--text)}
+    .health-dot{width:8px;height:8px;border-radius:50%;background:#64748b}
+    .health-dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(16,185,129,0.6)}
+    .health-dot.degraded{background:var(--warn);box-shadow:0 0 8px rgba(245,158,11,0.6)}
+    .health-dot.error{background:var(--err);box-shadow:0 0 8px rgba(239,68,68,0.6)}
+
+    .stream-label{
+      font-size:12px;
+      display:flex;
+      align-items:center;
+      gap:5px;
+      cursor:pointer;
+      user-select:none;
+      color:var(--muted);
+      padding:5px 8px;
+      border-radius:8px;
+      border:1px solid var(--border);
+      background:rgba(15, 23, 42, 0.45);
+    }
+    .stream-label input{accent-color:var(--brand);cursor:pointer}
     .btn{
+      border:1px solid var(--border);
+      background:rgba(30, 41, 59, 0.85);
+      color:#e2e8f0;
+      padding:7px 11px;
+      border-radius:9px;
+      font-size:12px;
+      cursor:pointer;
+      transition:all .2s ease;
+    }
+    .btn:hover:not(:disabled){border-color:rgba(56, 189, 248, 0.5);background:rgba(56, 189, 248, 0.15)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn-primary{
       border:none;
       background:linear-gradient(135deg, var(--brand), var(--brand2));
       color:#fff;
-      padding:8px 12px;
-      border-radius:10px;
-      font-size:12px;
-      cursor:pointer;
     }
-    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .btn-primary:hover:not(:disabled){opacity:.92}
 
     .chat{
       flex:1;
-      overflow:auto;
-      padding:16px 14px 10px;
-      background:rgba(15, 23, 42, 0.3);
+      overflow-y:auto;
+      padding:18px 18px 12px;
+      background:rgba(15, 23, 42, 0.32);
     }
-    .dayline{
-      text-align:center;
+    .session-bar{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
       color:var(--muted);
       font-size:12px;
-      margin:6px 0 14px;
+      margin:2px 0 14px;
+    }
+    .session-id-tag{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:11px;
+      padding:2px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(15, 23, 42, 0.6);
+      color:#94a3b8;
     }
     .msg{
       display:flex;
       gap:10px;
-      margin:10px 0;
-      align-items:flex-end;
+      margin:12px 0;
+      align-items:flex-start;
     }
     .msg.user{justify-content:flex-end}
-    /* 关键：只让“消息内容容器”(排除头像)在 flex 中可伸缩，避免被压到“1 个字宽”导致竖排换行 */
     .msg > div:not(.avatar){
       flex:1;
       min-width:0;
@@ -132,68 +203,253 @@
       width:34px;height:34px;border-radius:10px;
       background:rgba(56, 189, 248, 0.15);
       display:flex;align-items:center;justify-content:center;
-      font-size:14px;
-      color:#94a3b8;
+      font-size:13px;
+      font-weight:600;
+      color:#cbd5e1;
       flex:0 0 auto;
     }
-    .avatar.bot{background:linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2))}
+    .avatar.bot{
+      background:linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(129, 140, 248, 0.28));
+      color:#e0f2fe;
+    }
     .bubble{
-      max-width:min(720px, 76%);
+      max-width:min(800px, 86%);
       display:inline-block;
       border-radius:14px;
-      padding:10px 12px;
+      padding:12px 14px;
       border:1px solid var(--border);
       background:var(--bubble-bot);
       position:relative;
-      line-height:1.55;
+      line-height:1.62;
       font-size:14px;
-      white-space:pre-wrap;
-      overflow-wrap: break-word;
+      overflow-wrap:break-word;
       color:#e2e8f0;
     }
     .msg.user .bubble{
       background:var(--bubble-user);
       color:#fff;
       border-color:transparent;
+      white-space:pre-wrap;
     }
     .meta{
+      display:flex;
+      align-items:center;
+      gap:8px;
       font-size:11px;
       color:var(--muted);
       margin-top:6px;
     }
-    .msg.user .meta{color:rgba(255,255,255,.85)}
-    details.progress{
-      margin-top:8px;
-      border:1px dashed rgba(56, 189, 248, 0.3);
-      border-radius:12px;
-      padding:8px 10px;
-      background:rgba(15, 23, 42, 0.4);
+    .route-badge{
+      display:inline-block;
+      font-size:11px;
+      padding:1px 8px;
+      border-radius:999px;
+      background:rgba(56, 189, 248, 0.12);
+      border:1px solid rgba(56, 189, 248, 0.28);
+      color:#7dd3fc;
     }
-    details.progress summary{
+    .route-badge.reject{
+      background:rgba(245, 158, 11, 0.14);
+      border-color:rgba(245, 158, 11, 0.35);
+      color:#fcd34d;
+    }
+    .route-badge.clarify{
+      background:rgba(168, 85, 247, 0.14);
+      border-color:rgba(168, 85, 247, 0.35);
+      color:#d8b4fe;
+    }
+    .route-badge.sql_only{
+      background:rgba(16, 185, 129, 0.14);
+      border-color:rgba(16, 185, 129, 0.35);
+      color:#6ee7b7;
+    }
+
+    .stage-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      font-size:12px;
+      color:#bae6fd;
+      background:rgba(56, 189, 248, 0.12);
+      border:1px solid rgba(56, 189, 248, 0.3);
+      border-radius:999px;
+      padding:4px 11px;
+      margin-bottom:8px;
+    }
+    .stage-spinner{
+      width:8px;height:8px;border-radius:50%;
+      background:#38bdf8;
+      animation:pulse 1.2s infinite ease-in-out;
+    }
+    @keyframes pulse{
+      0%,100%{transform:scale(0.85);opacity:.45}
+      50%{transform:scale(1.15);opacity:1}
+    }
+
+    .answer-text{
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+    .answer-text .md-h{
+      font-weight:700;
+      color:#f8fafc;
+      margin:8px 0 4px;
+    }
+    .answer-text code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:12.5px;
+      background:rgba(15, 23, 42, 0.85);
+      border:1px solid rgba(255,255,255,0.1);
+      padding:1px 5px;
+      border-radius:5px;
+      color:#7dd3fc;
+    }
+    .cite-inline{
+      display:inline-block;
+      font-size:11.5px;
+      font-weight:600;
+      padding:0 5px;
+      margin:0 1px;
+      border-radius:5px;
+      background:rgba(56, 189, 248, 0.16);
+      color:#7dd3fc;
+      border:1px solid rgba(56, 189, 248, 0.28);
+    }
+    .md-table-wrap{
+      width:100%;
+      overflow-x:auto;
+      margin:8px 0;
+      border:1px solid var(--border);
+      border-radius:8px;
+      background:rgba(15, 23, 42, 0.6);
+    }
+    table.md-table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12.5px;
+      white-space:nowrap;
+    }
+    .md-table th, .md-table td{
+      padding:6px 10px;
+      border-bottom:1px solid rgba(255,255,255,0.07);
+      text-align:left;
+    }
+    .md-table th{
+      background:rgba(30, 41, 59, 0.85);
+      color:#cbd5e1;
+      font-weight:600;
+    }
+    .md-table tr:last-child td{border-bottom:none}
+
+    .quick-prompts{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:10px;
+    }
+    .quick-chip{
+      border:1px solid rgba(56, 189, 248, 0.3);
+      background:rgba(56, 189, 248, 0.08);
+      color:#bae6fd;
+      font-size:12px;
+      padding:5px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      transition:all .2s ease;
+    }
+    .quick-chip:hover{
+      background:rgba(56, 189, 248, 0.2);
+      border-color:rgba(56, 189, 248, 0.6);
+      color:#fff;
+    }
+
+    details.progress,
+    details.citations{
+      margin-top:10px;
+      border-radius:10px;
+      padding:8px 11px;
+      font-size:12px;
+    }
+    details.progress{
+      border:1px dashed rgba(56, 189, 248, 0.3);
+      background:rgba(15, 23, 42, 0.45);
+    }
+    details.citations{
+      border:1px solid rgba(129, 140, 248, 0.32);
+      background:rgba(30, 41, 59, 0.55);
+    }
+    details.progress summary,
+    details.citations summary{
       cursor:pointer;
       user-select:none;
-      color:var(--muted);
-      font-size:12px;
+      color:#cbd5e1;
+      font-weight:500;
     }
     .progress ul{margin:8px 0 0 18px;padding:0}
     .progress li{margin:4px 0;font-size:12px;color:#94a3b8}
+
+    .citation-list{
+      list-style:none;
+      margin:8px 0 0 0;
+      padding:0;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .citation-item{
+      padding:7px 9px;
+      border-radius:8px;
+      background:rgba(15, 23, 42, 0.65);
+      border:1px solid rgba(255, 255, 255, 0.06);
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:6px;
+      line-height:1.45;
+    }
+    .citation-id{
+      font-weight:700;
+      color:#7dd3fc;
+      font-size:11.5px;
+      padding:1px 6px;
+      border-radius:5px;
+      background:rgba(56, 189, 248, 0.14);
+    }
+    .citation-type{
+      font-size:11px;
+      padding:1px 6px;
+      border-radius:5px;
+      background:rgba(129, 140, 248, 0.16);
+      color:#c7d2fe;
+    }
+    .citation-main{
+      color:#e2e8f0;
+      font-size:12px;
+    }
+    .citation-extra{
+      color:var(--muted);
+      font-size:11.5px;
+    }
+    .citation-score{
+      margin-left:auto;
+      font-size:11px;
+      color:#6ee7b7;
+      font-variant-numeric:tabular-nums;
+    }
 
     .answer-images{
       margin-top:10px;
       display:flex;
       flex-direction:column;
-      gap:10px;
+      gap:8px;
     }
     .answer-images img{
-      display: block;
-      max-width: min(100%, 600px);
-      max-height: 600px;
-      width: auto;
-      height: auto;
-      border-radius:12px;
+      display:block;
+      max-width:min(100%, 560px);
+      max-height:480px;
+      width:auto;height:auto;
+      border-radius:10px;
       border:1px solid var(--border);
-      box-shadow:0 10px 24px rgba(0, 0, 0, 0.3);
-      background:rgba(15, 23, 42, 0.6);
     }
     .answer-images a{
       font-size:12px;
@@ -203,7 +459,7 @@
     }
 
     .typing{
-      display:inline-flex;gap:6px;align-items:center;
+      display:inline-flex;gap:6px;align-items:center;padding:4px 0;
     }
     .dot{
       width:7px;height:7px;border-radius:50%;
@@ -213,17 +469,27 @@
     .dot:nth-child(2){animation-delay:.15s}
     .dot:nth-child(3){animation-delay:.3s}
     @keyframes bounce{
-      0%,80%,100%{transform:translateY(0);opacity:.6}
+      0%,80%,100%{transform:translateY(0);opacity:.55}
       40%{transform:translateY(-5px);opacity:1}
+    }
+
+    .error-banner{
+      margin-top:8px;
+      padding:8px 10px;
+      border-radius:8px;
+      background:rgba(239, 68, 68, 0.14);
+      border:1px solid rgba(239, 68, 68, 0.35);
+      color:#fecaca;
+      font-size:12.5px;
     }
 
     .composer{
       border-top:1px solid var(--border);
-      padding:12px 14px;
+      padding:12px 16px;
       display:flex;
       gap:10px;
       align-items:flex-end;
-      background:rgba(15, 23, 42, 0.5);
+      background:rgba(15, 23, 42, 0.55);
     }
     textarea{
       flex:1;
@@ -236,8 +502,9 @@
       outline:none;
       font-size:14px;
       line-height:1.5;
-      background:rgba(15, 23, 42, 0.6);
+      background:rgba(15, 23, 42, 0.7);
       color:#e2e8f0;
+      font-family:inherit;
     }
     textarea:focus{border-color:rgba(56, 189, 248, 0.6); box-shadow:0 0 0 3px rgba(56, 189, 248, 0.15)}
     textarea::placeholder{color:#64748b}
@@ -248,23 +515,28 @@
       border-radius:12px;
       cursor:pointer;
       font-size:14px;
+      font-weight:600;
       color:#fff;
       background:linear-gradient(135deg, var(--brand), var(--brand2));
-      box-shadow:0 0 15px rgba(56, 189, 248, 0.3);
+      box-shadow:0 0 15px rgba(56, 189, 248, 0.25);
     }
-    .send:disabled{opacity:.6;cursor:not-allowed}
+    .send:disabled{opacity:.55;cursor:not-allowed}
     .hint{
-      padding:0 14px 12px;
+      padding:0 16px 10px;
       color:var(--muted);
       font-size:12px;
-      background:transparent;
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:8px;
+      background:rgba(15, 23, 42, 0.55);
     }
     .kbd{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       border:1px solid var(--border);
       padding:1px 6px;
-      border-radius:6px;
-      background:rgba(15, 23, 42, 0.6);
+      border-radius:5px;
+      background:rgba(15, 23, 42, 0.65);
       color:#94a3b8;
     }
   </style>
@@ -273,277 +545,384 @@
   <div class="app">
     <div class="topbar">
       <div class="brand">
-        <div class="logo"></div>
+        <div class="logo">金</div>
         <div class="title">
-          <strong>问器知识库</strong>
-          <span id="subTitle">在线 · 可查询知识库与联网信息</span>
+          <strong>金融知识库智能问答系统</strong>
+          <span>年报季报 · 基金资料 · 政策法规 · 财务指标 SQL 与高精度计算</span>
         </div>
       </div>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <a href="/chat" class="nav-link active">智能问答</a>
+        <a href="/import" class="nav-link">知识库管理</a>
+      </nav>
+
       <div class="top-actions">
-        <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;color:var(--muted);margin-right:10px;">
+        <div class="health-pill" id="healthPill" title="点击刷新五存储引擎连通性">
+          <span class="health-dot" id="healthDot"></span>
+          <span id="healthText">检测中...</span>
+        </div>
+        <label class="stream-label">
           <input type="checkbox" id="streamToggle" checked> 流式输出
         </label>
-        <button class="btn" id="btnClear">清空对话</button>
+        <button type="button" class="btn btn-primary" id="btnNewSession">新建会话</button>
+        <button type="button" class="btn" id="btnClear">清空对话</button>
       </div>
     </div>
 
-    <div class="chat" id="chat">
-      <div class="dayline">今天</div>
-      <div class="msg bot">
-        <div class="avatar bot">问器</div>
-        <div>
-          <div class="bubble">你好，我是问器知识库客服。你可以直接提问，我会在“阶段进度”里展示处理过程。</div>
-          <div class="meta">提示：可以问“如何使用万用表测量电压？”</div>
-        </div>
-      </div>
-    </div>
+    <div class="chat" id="chat"></div>
 
     <div class="composer">
-      <textarea id="input" placeholder="请输入问题（Enter 发送，Shift+Enter 换行）"></textarea>
-      <button class="send" id="send">发送</button>
+      <textarea id="input" placeholder="请输入金融问题，例如：中国巨石2025年营业收入是多少？或：筛选ROE排名前5的公司（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button type="button" class="send" id="send">发送</button>
     </div>
-    <div class="hint">快捷键：<span class="kbd">Enter</span> 发送，<span class="kbd">Shift</span>+<span class="kbd">Enter</span> 换行</div>
+    <div class="hint">
+      <span>快捷键：<span class="kbd">Enter</span> 发送，<span class="kbd">Shift</span>+<span class="kbd">Enter</span> 换行</span>
+      <span>回答基于已入库金融资料与财务指标表生成，仅供参考，不构成投资建议</span>
+    </div>
   </div>
 
   <script>
-    // 默认同源；如你把页面单独打开（file://），可改成 http://127.0.0.1:8001
-    const API_BASE = `${location.protocol}//${location.host}`.includes('http') ? `${location.protocol}//${location.host}` : 'http://127.0.0.1:8001';
+    const API_PREFIX = location.protocol === 'file:' ? 'http://127.0.0.1:8002/api' : '/api';
+    const SESSION_STORAGE_KEY = 'finrag_session_id';
+
     const chatEl = document.getElementById('chat');
     const inputEl = document.getElementById('input');
     const sendBtn = document.getElementById('send');
+    const btnNewSession = document.getElementById('btnNewSession');
     const btnClear = document.getElementById('btnClear');
     const streamToggle = document.getElementById('streamToggle');
+    const healthPill = document.getElementById('healthPill');
+    const healthDot = document.getElementById('healthDot');
+    const healthText = document.getElementById('healthText');
 
-    // Session ID Logic
-    let sessionId = localStorage.getItem('kb_session_id');
-    if (!sessionId) {
-      sessionId = 'sess-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem('kb_session_id', sessionId);
+    const ROUTE_LABELS = {
+      rag_only: '文档检索',
+      sql_only: 'SQL财务查询',
+      hybrid: '双路联合分析',
+      clarify: '反问澄清',
+      reject: '合规/无据拦截'
+    };
+
+    const BLOCK_TYPE_LABELS = {
+      sql_table: '结构化财务表',
+      full_table: '完整财务表格',
+      chart_detail: '金融图表摘要',
+      text_parent: '文档正文段落'
+    };
+
+    const QUICK_SAMPLES = [
+      '中国巨石2025年营业收入与归母净利润分别是多少？',
+      '安信宝利债券LOF(D类份额)的费率与风险等级是什么？',
+      '请查询财务指标表中 ROE 排名前 5 的公司',
+      '《证券期货投资者适当性管理办法》对普通投资者有哪些保护规定？',
+      '明天能不能满仓买中国巨石？'
+    ];
+
+    let activeEventSource = null;
+
+    function generateSessionId() {
+      return 'sess-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     }
 
-    function scrollToBottom(){
+    let sessionId = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!sessionId) {
+      sessionId = generateSessionId();
+      localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+    }
+
+    function scrollToBottom() {
       chatEl.scrollTop = chatEl.scrollHeight;
     }
-    function nowTime(){
-      const d = new Date();
-      return d.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
-    }
-    function formatTime(ts){
-      if(!ts) return nowTime();
-      const d = new Date(Number(ts) * 1000);
-      if(Number.isNaN(d.getTime())) return nowTime();
-      return d.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'});
-    }
-    function escapeHtml(str){
-      return String(str)
-        .replaceAll('&','&amp;')
-        .replaceAll('<','&lt;')
-        .replaceAll('>','&gt;')
-        .replaceAll('"','&quot;')
-        .replaceAll("'","&#039;");
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
     }
 
-    function isImageUrl(url){
-      // 增加宽松度，有些 url 可能后面跟了奇怪的参数
-      // 只要包含 .jpg .png 等扩展名，且后面是 ? # 或 结束，或者被某些标点截断前
-      // 简单判断：路径部分以图片后缀结尾
+    function formatTime(ts) {
+      if (!ts) return nowTime();
+      const d = new Date(Number(ts) * 1000);
+      if (Number.isNaN(d.getTime())) return nowTime();
+      return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    async function extractErrorDetail(response, fallbackMsg) {
+      try {
+        const ct = response.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const payload = await response.json();
+          if (payload && payload.detail) return String(payload.detail);
+          if (payload && payload.message) return String(payload.message);
+        }
+        const text = await response.text();
+        if (text) return text;
+      } catch (_) {}
+      return fallbackMsg;
+    }
+
+    // ==================== 1. 服务健康检查 ====================
+    async function checkHealth() {
+      healthDot.className = 'health-dot';
+      healthText.textContent = '检测中...';
+      try {
+        const res = await fetch(`${API_PREFIX}/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const deps = data.dependencies || {};
+        const detail = Object.entries(deps).map(([k, v]) => `${k}: ${v}`).join('\n');
+        healthPill.title = detail ? `五引擎状态（点击刷新）：\n${detail}` : '点击刷新状态';
+        if (data.status === 'ok') {
+          healthDot.className = 'health-dot ok';
+          healthText.textContent = '服务正常';
+        } else {
+          healthDot.className = 'health-dot degraded';
+          healthText.textContent = '部分降级';
+        }
+      } catch (err) {
+        healthDot.className = 'health-dot error';
+        healthText.textContent = '服务离线';
+        healthPill.title = `健康检查失败：${err.message || err}`;
+      }
+    }
+    healthPill.addEventListener('click', checkHealth);
+
+    // ==================== 2. 轻量化安全文本与表格渲染 ====================
+    function isImageUrl(url) {
       try {
         const u = new URL(url);
         return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(u.pathname);
-      } catch (e) {
-        // 如果 new URL 失败（比如相对路径或非法字符），退回正则匹配
+      } catch (_) {
         return /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(url || '');
       }
     }
 
-    function normalizeUrl(rawUrl){
-      const s = String(rawUrl || '').trim();
-      if(!s) return '';
-      // 尽量保留原始 URL，但把空格编码，避免 img src 失败
-      return s.replace(/\s/g, '%20');
-    }
-
-    function dedupeKeepOrder(arr){
+    function extractImageUrls(text) {
+      const matches = String(text || '').match(/https?:\/\/[^\s)）\]】"'<>，。,;；]+/g) || [];
       const seen = new Set();
       const out = [];
-      for(const x of (Array.isArray(arr) ? arr : [])){
-        const v = String(x || '');
-        if(!v) continue;
-        if(seen.has(v)) continue;
-        seen.add(v);
-        out.push(v);
+      for (const raw of matches) {
+        const u = raw.trim();
+        if (isImageUrl(u) && !seen.has(u)) {
+          seen.add(u);
+          out.push(u);
+        }
       }
       return out;
     }
 
-    function extractUrlsLoose(text){
-      const s = String(text || '');
-      // 简单正则提取：匹配 http/https 开头，直到遇到空白字符
-      // [^\s] 包含中文、特殊符号等，直到遇到换行或空格
-      const regex = /(https?:\/\/[^\s]+)/g;
-      const matches = s.match(regex) || [];
-      const urls = [];
-
-      // 去除首尾标点
-      const trimTailPunct = (u) => String(u || '').replace(/[)\]}'">，。,;；\]】）＞]+$/g, '');
-      const trimHeadPunct = (u) => String(u || '').replace(/^[<([{'"]+|^[＜（【\[]+/g, '');
-
-      for(const m of matches){
-        let u = trimHeadPunct(trimTailPunct(m));
-        // 简单清洗可能混入的结尾
-        if(u) urls.push(u);
-      }
-      return dedupeKeepOrder(urls);
+    function formatInlineMarkdown(escapedLine) {
+      return escapedLine
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\[(来源\d+|SQL\d+)\]/g, '<span class="cite-inline">[$1]</span>');
     }
 
-    function parseImagesFromTextLoosely(text){
-      const urls = extractUrlsLoose(text).filter(isImageUrl);
-      return dedupeKeepOrder(urls);
+    function parseMarkdownTableRow(line) {
+      let trimmed = line.trim();
+      if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+      if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+      return trimmed.split('|').map(cell => cell.trim());
     }
 
-    function findLastImageMarkerIndex(raw){
-      const s = String(raw || '');
-      // 支持多种写法：【图片】、【 图片 】、[图片]、[ 图片 ]
-      const re = /【\s*图片\s*】|\[\s*图片\s*\]/g;
-      let m;
-      let lastIdx = -1;
-      let lastLen = 0;
-      while((m = re.exec(s)) !== null){
-        lastIdx = m.index;
-        lastLen = m[0].length;
-      }
-      return { idx: lastIdx, len: lastLen };
+    function isTableSeparatorLine(line) {
+      const t = line.trim();
+      if (!t.includes('|')) return false;
+      const cells = parseMarkdownTableRow(t);
+      return cells.length >= 2 && cells.every(c => /^:?-{3,}:?$/.test(c));
     }
 
-    function parseAnswerAndImages(text){
-      const raw = String(text || '');
-      const { idx, len } = findLastImageMarkerIndex(raw);
-      if(idx === -1) return { text: raw, images: [] };
+    function renderFormattedAnswerHtml(rawText) {
+      const text = String(rawText || '');
+      if (!text.trim()) return '<span>（未返回正文内容）</span>';
 
-      const before = raw.slice(0, idx).trimEnd();
-      const after = raw.slice(idx + len).trim();
-      const urls = [];
+      const lines = text.replace(/\r\n/g, '\n').split('\n');
+      const parts = [];
+      let i = 0;
 
-      // 优先按“每行一个 URL”的方式解析，允许 URL 中包含空格
-      const lines = after.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      for(const line of lines){
-        if(line.startsWith('http://') || line.startsWith('https://')){
-          urls.push(line);
-        }else{
-          // 兼容同一行包含多个 URL 的情况
-          const matches = extractUrlsLoose(line);
-          for(const u of matches){
-            urls.push(u);
+      while (i < lines.length) {
+        const line = lines[i];
+        // 检测 Markdown 表格块（至少包含表头 + 分隔行）
+        if (
+          line.includes('|') &&
+          i + 1 < lines.length &&
+          isTableSeparatorLine(lines[i + 1])
+        ) {
+          const headers = parseMarkdownTableRow(line);
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim() !== '' && lines[i].includes('|')) {
+            bodyRows.push(parseMarkdownTableRow(lines[i]));
+            i += 1;
           }
+          const thHtml = headers.map(h => `<th>${formatInlineMarkdown(escapeHtml(h))}</th>`).join('');
+          const tbHtml = bodyRows.map(row => {
+            const tds = headers.map((_, idx) => `<td>${formatInlineMarkdown(escapeHtml(row[idx] || ''))}</td>`).join('');
+            return `<tr>${tds}</tr>`;
+          }).join('');
+          parts.push(`<div class="md-table-wrap"><table class="md-table"><thead><tr>${thHtml}</tr></thead><tbody>${tbHtml}</tbody></table></div>`);
+          continue;
         }
+
+        // 标题行
+        const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+        if (headingMatch) {
+          parts.push(`<div class="md-h">${formatInlineMarkdown(escapeHtml(headingMatch[2]))}</div>`);
+          i += 1;
+          continue;
+        }
+
+        parts.push(formatInlineMarkdown(escapeHtml(line)));
+        if (i + 1 < lines.length) {
+          parts.push('\n');
+        }
+        i += 1;
       }
 
-      // 去重保序 + 过滤图片链接
-      const seen = new Set();
-      const images = [];
-      for(const u of urls){
-        const normalized = normalizeUrl(u);
-        if(!isImageUrl(normalized)) continue;
-        if(seen.has(normalized)) continue;
-        seen.add(normalized);
-        images.push(normalized);
-      }
-      return { text: before, images };
+      return parts.join('');
     }
 
-    function shouldShowImagesByAnswer(answerText){
-      const t = String(answerText || '');
-      // 常见“需要看图/见图/如下图”的表述
-      const keywords = [
-        '如图', '如下图', '见图', '见下图', '下图', '上图',
-        '图片', '示意图', '结构图', '外观', '接线图', '电路图', '原理图', '安装图', '尺寸图', '截图'
-      ];
-      return keywords.some(k => t.includes(k));
-    }
+    function renderAnswerInto(containerEl, answerText) {
+      containerEl.innerHTML = '';
+      const textEl = document.createElement('div');
+      textEl.className = 'answer-text';
+      textEl.innerHTML = renderFormattedAnswerHtml(answerText);
+      containerEl.appendChild(textEl);
 
-    function renderAnswerWithImages(containerEl, answerText, candidateImageUrls){
-      const { text, images: imagesFromBlock } = parseAnswerAndImages(answerText);
-      const candidates = Array.isArray(candidateImageUrls)
-        ? candidateImageUrls.map(normalizeUrl).filter(isImageUrl)
-        : [];
-      const hasBlockImages = imagesFromBlock && imagesFromBlock.length > 0;
-
-      // 使用宽松提取
-      const looseImages = extractUrlsLoose(answerText).map(normalizeUrl).filter(isImageUrl);
-
-      // 只要后端给了候选图片，就展示（避免答案没写“如图”但用户仍需要看图）
-      // 或者从文本里提取到了图片 URL
-      const shouldShow = hasBlockImages || (candidates.length > 0) || (looseImages.length > 0);
-
-      // 优先级：Block 显式标记 > 后端候选 > 文本宽松提取
-      // 注意：这里做个并集可能更好，防止漏掉
-      const allImages = new Set([
-          ...(hasBlockImages ? imagesFromBlock : []),
-          ...candidates,
-          ...looseImages
-      ]);
-      const images = Array.from(allImages);
-
-      containerEl.textContent = '';
-
-      if((text || '').trim().length > 0){
-        const textEl = document.createElement('div');
-        textEl.className = 'answer-text';
-        textEl.textContent = text;
-        containerEl.appendChild(textEl);
-      }else{
-        const textEl = document.createElement('div');
-        textEl.className = 'answer-text';
-        textEl.textContent = '（已完成，但未返回答案）';
-        containerEl.appendChild(textEl);
-      }
-
-      if(images && images.length > 0){
+      const images = extractImageUrls(answerText);
+      if (images.length > 0) {
         const imgWrap = document.createElement('div');
         imgWrap.className = 'answer-images';
-        for(const url of images){
-          const safeUrl = normalizeUrl(url);
+        for (const url of images) {
           const img = document.createElement('img');
           img.loading = 'lazy';
-          img.src = safeUrl;
-          img.alt = '参考图片';
+          img.src = url;
+          img.alt = '金融参考图表';
           img.referrerPolicy = 'no-referrer';
-          img.addEventListener('error', () => {
-            img.style.display = 'none';
-          });
+          img.addEventListener('error', () => { img.style.display = 'none'; });
           imgWrap.appendChild(img);
 
-          const link = document.createElement('a');
-          link.href = safeUrl;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = url;
-          imgWrap.appendChild(link);
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = url;
+          imgWrap.appendChild(a);
         }
         containerEl.appendChild(imgWrap);
       }
     }
 
-    function addUserMsg(text){
-      const html = `
-        <div class="msg user">
+    // ==================== 3. 参考来源与进度渲染 ====================
+    function buildCitationsElement(citations) {
+      if (!Array.isArray(citations) || citations.length === 0) return null;
+
+      const details = document.createElement('details');
+      details.className = 'citations';
+
+      const summary = document.createElement('summary');
+      summary.textContent = `参考来源（${citations.length} 条，点击展开）`;
+      details.appendChild(summary);
+
+      const ul = document.createElement('ul');
+      ul.className = 'citation-list';
+
+      for (const c of citations) {
+        const li = document.createElement('li');
+        li.className = 'citation-item';
+
+        const citeId = c.citation_id || '来源';
+        const blockType = c.block_type || '';
+        const typeLabel = BLOCK_TYPE_LABELS[blockType] || (blockType ? blockType : '参考依据');
+
+        let mainText = '';
+        if (blockType === 'sql_table') {
+          mainText = c.table_name || c.label || 'fin_data.company_financial_metrics';
+        } else {
+          mainText = c.source_file || c.entity_name || c.label || '未命名文档';
+          if (c.page_num && Number(c.page_num) > 0) {
+            mainText += ` · 第 ${c.page_num} 页`;
+          }
+        }
+
+        const extraParts = [];
+        if (c.entity_name && !mainText.includes(c.entity_name)) extraParts.push(c.entity_name);
+        if (c.period_label) extraParts.push(`期间: ${c.period_label}`);
+        if (c.section_title) extraParts.push(`章节: ${c.section_title}`);
+
+        const scoreVal = Number(c.score);
+        const showScore = blockType !== 'sql_table' && Number.isFinite(scoreVal) && scoreVal > 0;
+
+        li.innerHTML = `
+          <span class="citation-id">${escapeHtml(citeId)}</span>
+          <span class="citation-type">${escapeHtml(typeLabel)}</span>
+          <span class="citation-main">${escapeHtml(mainText)}</span>
+          ${extraParts.length > 0 ? `<span class="citation-extra">${escapeHtml(extraParts.join(' | '))}</span>` : ''}
+          ${showScore ? `<span class="citation-score">相关度 ${(scoreVal * 100).toFixed(1)}%</span>` : ''}
+        `;
+        ul.appendChild(li);
+      }
+
+      details.appendChild(ul);
+      return details;
+    }
+
+    function renderRouteBadge(metaEl, routeType) {
+      if (!routeType) return;
+      const existing = metaEl.querySelector('.route-badge');
+      if (existing) existing.remove();
+      const badge = document.createElement('span');
+      badge.className = `route-badge ${routeType}`;
+      badge.textContent = ROUTE_LABELS[routeType] || routeType;
+      metaEl.insertBefore(badge, metaEl.firstChild);
+    }
+
+    function renderWelcomeView() {
+      chatEl.innerHTML = `
+        <div class="session-bar">
+          <span>当前会话</span>
+          <span class="session-id-tag" id="sessionTag">${escapeHtml(sessionId)}</span>
+        </div>
+        <div class="msg bot">
+          <div class="avatar bot">金</div>
           <div>
-            <div class="bubble">${escapeHtml(text)}</div>
+            <div class="bubble">
+              <div>你好，我是金融知识库智能问答助手。你可以查询已入库的上市公司年报/季报、基金产品资料、监管政策、FAQ 以及多公司财务指标表。</div>
+              <div class="quick-prompts">
+                ${QUICK_SAMPLES.map(q => `<button type="button" class="quick-chip" data-q="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('')}
+              </div>
+            </div>
             <div class="meta">${nowTime()}</div>
           </div>
-          <div class="avatar">我</div>
         </div>
       `;
-      chatEl.insertAdjacentHTML('beforeend', html);
-      scrollToBottom();
     }
 
-    function addUserMsgWithTime(text, ts){
+    chatEl.addEventListener('click', (e) => {
+      const chip = e.target.closest('.quick-chip');
+      if (!chip || sendBtn.disabled) return;
+      const q = chip.getAttribute('data-q') || '';
+      if (q) {
+        inputEl.value = q;
+        onSend();
+      }
+    });
+
+    function addUserMsg(text, ts) {
+      const timeStr = ts ? formatTime(ts) : nowTime();
       const html = `
         <div class="msg user">
           <div>
             <div class="bubble">${escapeHtml(text)}</div>
-            <div class="meta">${formatTime(ts)}</div>
+            <div class="meta">${escapeHtml(timeStr)}</div>
           </div>
           <div class="avatar">我</div>
         </div>
@@ -552,40 +931,50 @@
       scrollToBottom();
     }
 
-    function addBotMsgWithTime(text, ts, imageUrls){
-      const id = 'bot-his-' + Math.random().toString(36).slice(2);
+    function addHistoryBotMsg(item) {
+      const id = 'bot-his-' + Math.random().toString(36).slice(2, 10);
       const html = `
         <div class="msg bot" id="${id}">
-          <div class="avatar bot">问器</div>
+          <div class="avatar bot">金</div>
           <div>
             <div class="bubble"><div class="answer"></div></div>
-            <div class="meta">${formatTime(ts)}</div>
+            <div class="meta"><span>${escapeHtml(formatTime(item.ts))}</span></div>
           </div>
         </div>
       `;
       chatEl.insertAdjacentHTML('beforeend', html);
       const el = document.getElementById(id);
-      if(el){
-        const answerEl = el.querySelector('.answer');
-        renderAnswerWithImages(answerEl, text || '', imageUrls || []);
-      }
+      if (!el) return;
+      const bubble = el.querySelector('.bubble');
+      const answerEl = el.querySelector('.answer');
+      const metaEl = el.querySelector('.meta');
+      renderAnswerInto(answerEl, item.text || '');
+      const citeEl = buildCitationsElement(item.citations || []);
+      if (citeEl) bubble.appendChild(citeEl);
+      if (item.route_type) renderRouteBadge(metaEl, item.route_type);
       scrollToBottom();
     }
 
-    function addBotMsgSkeleton(){
-      const id = 'bot-' + Math.random().toString(36).slice(2);
+    function addBotMsgSkeleton() {
+      const id = 'bot-' + Math.random().toString(36).slice(2, 10);
       const html = `
         <div class="msg bot" id="${id}">
-          <div class="avatar bot">问器</div>
-          <div style="min-width: 180px;">
+          <div class="avatar bot">金</div>
+          <div>
             <div class="bubble">
-              <span class="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+              <div class="stage-pill">
+                <span class="stage-spinner"></span>
+                <span class="stage-text">正在分析问题...</span>
+              </div>
+              <div class="answer">
+                <span class="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+              </div>
               <details class="progress" open>
-                <summary>阶段进度（等待中）</summary>
-                <ul></ul>
+                <summary>阶段进度（处理中）</summary>
+                <ul><li>⏳ 准备发起查询...</li></ul>
               </details>
             </div>
-            <div class="meta">${nowTime()}</div>
+            <div class="meta"><span>${nowTime()}</span></div>
           </div>
         </div>
       `;
@@ -594,306 +983,333 @@
       return document.getElementById(id);
     }
 
-    function renderProgress(botMsgEl, doneList, runningList, status){
+    function updateStagePill(botMsgEl, text) {
+      const pill = botMsgEl.querySelector('.stage-pill');
+      if (!pill) return;
+      const span = pill.querySelector('.stage-text');
+      if (span && text) span.textContent = text;
+    }
+
+    function removeStagePill(botMsgEl) {
+      const pill = botMsgEl.querySelector('.stage-pill');
+      if (pill) pill.remove();
+    }
+
+    function renderProgress(botMsgEl, doneList, runningList, status) {
       const details = botMsgEl.querySelector('details.progress');
+      if (!details) return;
       const summary = details.querySelector('summary');
       const ul = details.querySelector('ul');
       const done = Array.isArray(doneList) ? doneList : [];
       const running = Array.isArray(runningList) ? runningList : [];
-      const totalDone = done.length;
-      const totalRun = running.length;
 
       const statusMap = {
-        'processing': '处理中',
-        'completed': '已完成',
-        'failed': '失败',
-        'pending': '等待中',
+        processing: '处理中',
+        completed: '已完成',
+        failed: '失败',
+        pending: '等待中'
       };
-      const displayStatus = statusMap[status] || status || 'unknown';
-
-      summary.textContent = `阶段进度（已完成${totalDone}，进行中${totalRun}，状态：${displayStatus}）`;
+      const displayStatus = statusMap[status] || status || '处理中';
+      summary.textContent = `阶段进度（已完成 ${done.length}，进行中 ${running.length}，状态：${displayStatus}）`;
 
       const lines = [
         ...done.map(x => `✅ ${x}`),
         ...running.map(x => `⏳ ${x}`)
       ];
       ul.innerHTML = '';
-      if(lines.length === 0){
-        ul.insertAdjacentHTML('beforeend', '<li>暂无进度</li>');
-      }else{
-        for(const line of lines){
-          ul.insertAdjacentHTML('beforeend', `<li>${escapeHtml(line)}</li>`);
+      if (lines.length === 0) {
+        ul.innerHTML = '<li>等待节点执行...</li>';
+      } else {
+        for (const line of lines) {
+          const li = document.createElement('li');
+          li.textContent = line;
+          ul.appendChild(li);
         }
       }
     }
 
-    function finalizeBotAnswer(botMsgEl, answer, error, imageUrls){
+    function finalizeBotMessage(botMsgEl, { answer, citations, routeType, doneList, error }) {
+      removeStagePill(botMsgEl);
       const bubble = botMsgEl.querySelector('.bubble');
+      const answerEl = botMsgEl.querySelector('.answer');
       const progress = botMsgEl.querySelector('details.progress');
-      const err = (error || '').trim();
+      const metaEl = botMsgEl.querySelector('.meta');
 
-      if(err){
-        const progressEl = progress ? progress : null;
-        if(progressEl) {
-            progressEl.remove();
-            progressEl.removeAttribute('open');
+      const oldCitations = bubble.querySelector('details.citations');
+      if (oldCitations) oldCitations.remove();
+
+      if (progress) {
+        if (Array.isArray(doneList) && doneList.length > 0) {
+          renderProgress(botMsgEl, doneList, [], error ? 'failed' : 'completed');
+        } else {
+          // 兜底把未刷新完的进行中状态转为完成
+          progress.querySelectorAll('li').forEach(li => {
+            if (li.textContent.includes('⏳')) {
+              li.textContent = li.textContent.replace('⏳', error ? '❌' : '✅');
+            }
+          });
+          const summary = progress.querySelector('summary');
+          if (summary) {
+            const count = progress.querySelectorAll('li').length;
+            summary.textContent = error
+              ? `阶段进度（异常中止）`
+              : `阶段进度（已完成 ${count}，进行中 0，状态：已完成）`;
+          }
         }
-        bubble.textContent = '';
-        const errEl = document.createElement('div');
-        errEl.className = 'answer';
-        errEl.textContent = `抱歉，本次处理失败：\n${err}`;
-        bubble.appendChild(errEl);
-        if(progressEl) bubble.appendChild(progressEl);
-        return;
+        progress.removeAttribute('open');
       }
 
-      const progressEl = progress ? progress : null;
-      if(progressEl) {
-        progressEl.remove();
-        progressEl.removeAttribute('open'); // 完成后自动收起
+      if (answer && String(answer).trim()) {
+        renderAnswerInto(answerEl, answer);
+      } else if (error) {
+        answerEl.innerHTML = '';
+      } else {
+        renderAnswerInto(answerEl, '（已完成，但未返回正文内容）');
       }
-      bubble.textContent = '';
-      const answerEl = document.createElement('div');
-      answerEl.className = 'answer';
-      bubble.appendChild(answerEl);
-      renderAnswerWithImages(answerEl, answer || '', imageUrls || []);
-      if(progressEl) bubble.appendChild(progressEl);
+
+      if (error) {
+        const errDiv = document.createElement('div');
+        errDiv.className = 'error-banner';
+        errDiv.textContent = `处理异常：${error}`;
+        bubble.insertBefore(errDiv, progress || null);
+      }
+
+      const citeEl = buildCitationsElement(citations || []);
+      if (citeEl) {
+        bubble.insertBefore(citeEl, progress || null);
+      }
+
+      if (routeType) {
+        renderRouteBadge(metaEl, routeType);
+      }
+
+      scrollToBottom();
     }
 
-    async function loadHistory(){
-      try{
-        const res = await fetch(`${API_BASE}/history/${sessionId}`);
-        if(!res.ok) return;
+    // ==================== 4. 会话历史加载与新建/清空 ====================
+    async function loadHistory() {
+      renderWelcomeView();
+      try {
+        const res = await fetch(`${API_PREFIX}/history/${encodeURIComponent(sessionId)}?limit=50`);
+        if (!res.ok) return;
         const data = await res.json();
         const items = Array.isArray(data.items) ? data.items : [];
-        if(items.length === 0) return;
-        // 保留首条欢迎消息，其余先清空再渲染历史
-        const nodes = Array.from(chatEl.querySelectorAll('.msg'));
-        for(let i=1;i<nodes.length;i++) nodes[i].remove();
-        for(const item of items){
-          if(item.role === 'user'){
-            addUserMsgWithTime(item.text || '', item.ts);
-          }else{
-            addBotMsgWithTime(item.text || '', item.ts, item.image_urls || []);
+        for (const item of items) {
+          if (item.role === 'user') {
+            addUserMsg(item.text || '', item.ts);
+          } else {
+            addHistoryBotMsg(item);
           }
         }
         scrollToBottom();
-      }catch(_){}
+      } catch (_) {}
     }
 
-    async function submitQuery(text){
-      const isStream = streamToggle.checked;
-      const res = await fetch(`${API_BASE}/query`, {
+    function closeActiveStream() {
+      if (activeEventSource) {
+        activeEventSource.close();
+        activeEventSource = null;
+      }
+    }
+
+    btnNewSession.addEventListener('click', () => {
+      closeActiveStream();
+      sendBtn.disabled = false;
+      sessionId = generateSessionId();
+      localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+      renderWelcomeView();
+      inputEl.focus();
+    });
+
+    btnClear.addEventListener('click', async () => {
+      if (!confirm('确定要清空当前会话的历史记录吗？这将无法恢复。')) return;
+      closeActiveStream();
+      sendBtn.disabled = false;
+      try {
+        const res = await fetch(`${API_PREFIX}/history/${encodeURIComponent(sessionId)}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) {
+          const detail = await extractErrorDetail(res, `HTTP ${res.status}`);
+          alert(`服务端清空失败（${detail}），仅清空本地显示`);
+        }
+      } catch (err) {
+        alert(`服务端清空失败（${err.message || err}），仅清空本地显示`);
+      }
+      renderWelcomeView();
+      inputEl.focus();
+    });
+
+    // ==================== 5. 提问提交与 SSE / 同步响应 ====================
+    async function submitQuery(text, isStream) {
+      const res = await fetch(`${API_PREFIX}/query`, {
         method: 'POST',
-        headers: {'Content-Type':'application/json'},
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: text,
           session_id: sessionId,
           is_stream: isStream
         })
       });
-      if(!res.ok){
-        const msg = await res.text();
-        throw new Error(msg || '请求失败');
+      if (!res.ok) {
+        const detail = await extractErrorDetail(res, `请求失败 (HTTP ${res.status})`);
+        throw new Error(detail);
       }
       return await res.json();
     }
 
-    async function poll(taskId, botMsgEl){
-      const typing = botMsgEl.querySelector('.typing');
-      const interval = setInterval(async () => {
-        try{
-          const res = await fetch(`${API_BASE}/status/${taskId}`);
-          const data = await res.json();
-          renderProgress(botMsgEl, data.done_list, data.running_list, data.status);
-
-          if(data.status === 'completed'){
-            if(typing) typing.remove();
-            finalizeBotAnswer(botMsgEl, data.answer, data.error, data.image_urls || []);
-            clearInterval(interval);
-            sendBtn.disabled = false;
-          }else if(data.status === 'failed'){
-            if(typing) typing.remove();
-            finalizeBotAnswer(botMsgEl, data.answer, data.error || 'failed', data.image_urls || []);
-            clearInterval(interval);
-            sendBtn.disabled = false;
-          }
-        }catch(e){
-          // 轮询错误不立刻终止，让用户稍后重试
-        }
-      }, 1200);
-    }
-
-    async function onSend(){
-      console.log('[perf] A onSend start', performance.now());
+    async function onSend() {
       const text = (inputEl.value || '').trim();
-      if(!text) return;
+      if (!text || sendBtn.disabled) return;
+
+      closeActiveStream();
       inputEl.value = '';
       addUserMsg(text);
       const botMsgEl = addBotMsgSkeleton();
       sendBtn.disabled = true;
 
-      try{
-        const isStream = streamToggle.checked;
-        console.log('[perf] B submitQuery start', performance.now(), { isStream });
-        const data = await submitQuery(text);
-        console.log('[perf] B submitQuery end', performance.now(), data);
+      const isStream = Boolean(streamToggle.checked);
+      const answerEl = botMsgEl.querySelector('.answer');
 
-        // 渲染初始状态
-        renderProgress(botMsgEl, [], [], 'pending');
+      try {
+        const data = await submitQuery(text, isStream);
 
+        if (data.session_id && data.session_id !== sessionId) {
+          sessionId = data.session_id;
+          localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+          const tag = document.getElementById('sessionTag');
+          if (tag) tag.textContent = sessionId;
+        }
+
+        // 同步模式直接展示完整响应
         if (!isStream) {
-          // 非流式：直接拿到结果
-          // data: { session_id, answer, done_list, error, message }
-          renderProgress(botMsgEl, data.done_list || [], [], 'completed');
-          finalizeBotAnswer(botMsgEl, data.answer, data.error, data.image_urls || []);
+          finalizeBotMessage(botMsgEl, {
+            answer: data.answer || '',
+            citations: data.citations || [],
+            routeType: data.route_type || '',
+            doneList: data.done_list || []
+          });
           sendBtn.disabled = false;
+          inputEl.focus();
           return;
         }
 
-        // 流式：SSE
-        const { task_id } = data;
-
-        const bubble = botMsgEl.querySelector('.bubble');
-        let answerEl = bubble.querySelector('.answer');
-        if(!answerEl){
-          answerEl = document.createElement('div');
-          answerEl.className = 'answer';
-          bubble.insertBefore(answerEl, bubble.firstChild);
+        // 流式模式：订阅 GET /api/query/stream/{task_id}
+        const taskId = data.task_id;
+        if (!taskId) {
+          throw new Error('服务端未返回流式任务 ID (task_id)');
         }
 
-        const es = new EventSource(`${API_BASE}/stream/${task_id}`);
-        console.log('[perf] C EventSource created', performance.now(), { task_id });
+        const es = new EventSource(`${API_PREFIX}/query/stream/${encodeURIComponent(taskId)}`);
+        activeEventSource = es;
         let rawAnswerText = '';
+        let streamFinished = false;
+        let hasDelta = false;
 
         es.addEventListener('progress', (e) => {
-          try{
+          if (streamFinished) return;
+          try {
             const d = JSON.parse(e.data || '{}');
-            renderProgress(botMsgEl, d.done_list, d.running_list, d.status);
-            // 当进度状态已完成时，提前结束“...”等待态
-            if(d && d.status === 'completed'){
-              const typing = botMsgEl.querySelector('.typing');
-              if(typing) typing.remove();
-              // 防止后端未发送 final 导致按钮一直禁用
-              sendBtn.disabled = false;
+            if (d.stage && !hasDelta) {
+              updateStagePill(botMsgEl, `正在执行：${d.stage}...`);
             }
-          }catch(_){}
+            renderProgress(botMsgEl, d.done_list, d.running_list, d.status || 'processing');
+            scrollToBottom();
+          } catch (_) {}
         });
 
         es.addEventListener('delta', (e) => {
-          try{
+          if (streamFinished) return;
+          try {
             const d = JSON.parse(e.data || '{}');
             const delta = d.delta || '';
-            if(delta){
+            if (delta) {
+              if (!hasDelta) {
+                hasDelta = true;
+                updateStagePill(botMsgEl, '正在生成金融回答...');
+              }
               rawAnswerText += delta;
-              // 即使后端未发送 final，也尽可能在流式过程中渲染图片
-              renderAnswerWithImages(answerEl, rawAnswerText, []);
+              renderAnswerInto(answerEl, rawAnswerText);
               scrollToBottom();
             }
-          }catch(_){}
+          } catch (_) {}
         });
 
-        // ★ 抽取公共方法：收到 final/final_answer 时，强制刷新进度 + 渲染答案
-        function handleFinalEvent(e) {
-          const typing = botMsgEl.querySelector('.typing');
-          if(typing) typing.remove();
-
-          // ★ 关键修复：强制把所有"进行中 ⏳"的节点标记为"已完成 ✅"
-          // 原因：最后一条 progress 事件可能还没到就被 final 抢先了，
-          // 导致"生成答案"等节点永远卡在 ⏳ 状态不变绿
-          const details = botMsgEl.querySelector('details.progress');
-          if(details){
-            const ul = details.querySelector('ul');
-            if(ul){
-              const lis = ul.querySelectorAll('li');
-              lis.forEach(li => {
-                if(li.textContent.includes('⏳')){
-                  li.textContent = li.textContent.replace('⏳', '✅');
-                }
-              });
-            }
-            // 更新 summary：全部完成
-            const summary = details.querySelector('summary');
-            if(summary){
-              const totalDone = details.querySelectorAll('li').length;
-              summary.textContent = `阶段进度（已完成${totalDone}，进行中0，状态：已完成）`;
-            }
-            // 收起进度条
-            details.removeAttribute('open');
-          }
-
-          try{
-            const d = JSON.parse(e.data || '{}');
-            // 优先使用 final 包里的完整 answer，否则回退到流式拼接的文本
-            const finalText = (d && typeof d.answer === 'string' && d.answer.trim().length > 0) ? d.answer : (rawAnswerText || answerEl.textContent || '');
-            renderAnswerWithImages(answerEl, finalText, d.image_urls || []);
-          }catch(_){}
+        es.addEventListener('final', (e) => {
+          if (streamFinished) return;
+          streamFinished = true;
           es.close();
-          sendBtn.disabled = false;
-        }
+          if (activeEventSource === es) activeEventSource = null;
 
-        es.addEventListener('final', handleFinalEvent);
-        es.addEventListener('final_answer', handleFinalEvent);
+          let d = {};
+          try {
+            d = JSON.parse(e.data || '{}');
+          } catch (_) {}
+
+          const finalAnswer = (typeof d.answer === 'string' && d.answer.trim().length > 0)
+            ? d.answer
+            : rawAnswerText;
+
+          finalizeBotMessage(botMsgEl, {
+            answer: finalAnswer,
+            citations: d.citations || [],
+            routeType: d.route_type || '',
+            doneList: d.done_list || []
+          });
+          sendBtn.disabled = false;
+          inputEl.focus();
+        });
 
         es.addEventListener('error', (e) => {
-          const typing = botMsgEl.querySelector('.typing');
-          if(typing) typing.remove();
-          // 收起进度条
-          const progress = botMsgEl.querySelector('details.progress');
-          if(progress) progress.removeAttribute('open');
-
-          try{
-            const msg = e && e.data ? (JSON.parse(e.data).error || 'SSE 连接中断/失败') : 'SSE 连接中断/失败';
-            rawAnswerText += `\n\n（错误：${msg}）`;
-            renderAnswerWithImages(answerEl, rawAnswerText, []);
-          }catch(_){
-            rawAnswerText += `\n\n（错误：SSE 连接中断/失败）`;
-            renderAnswerWithImages(answerEl, rawAnswerText, []);
+          if (streamFinished) {
+            es.close();
+            return;
           }
+          streamFinished = true;
           es.close();
+          if (activeEventSource === es) activeEventSource = null;
+
+          let errMsg = 'SSE 连接中断或服务端异常';
+          if (e && typeof e.data === 'string' && e.data.trim()) {
+            try {
+              const payload = JSON.parse(e.data);
+              errMsg = payload.error || payload.message || errMsg;
+            } catch (_) {
+              errMsg = e.data;
+            }
+          }
+
+          finalizeBotMessage(botMsgEl, {
+            answer: rawAnswerText,
+            citations: [],
+            error: errMsg
+          });
           sendBtn.disabled = false;
+          inputEl.focus();
         });
-      }catch(e){
-        const bubble = botMsgEl.querySelector('.bubble');
-        const progress = botMsgEl.querySelector('details.progress');
-        const typing = botMsgEl.querySelector('.typing');
-        if(typing) typing.remove();
-        bubble.innerHTML = `请求失败：${escapeHtml(e.message || e)}\n\n` + progress.outerHTML;
+      } catch (err) {
+        finalizeBotMessage(botMsgEl, {
+          answer: '',
+          citations: [],
+          error: err.message || String(err)
+        });
         sendBtn.disabled = false;
+        inputEl.focus();
       }
     }
 
     sendBtn.addEventListener('click', onSend);
     inputEl.addEventListener('keydown', (e) => {
-      if(e.key === 'Enter' && !e.shiftKey){
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         onSend();
       }
     });
-    btnClear.addEventListener('click', async () => {
-      if(!confirm('确定要清空当前会话的历史记录吗？这将无法恢复。')) return;
 
-      try {
-        const res = await fetch(`${API_BASE}/history/${sessionId}`, { method: 'DELETE' });
-        if(!res.ok) {
-           console.error("Failed to clear history backend, status:", res.status);
-           alert('服务端清空失败，仅清空本地显示');
-        }
-      } catch(e) {
-        console.error("Failed to clear history backend", e);
-        alert('服务端清空失败，仅清空本地显示');
-      }
-
-      // 清空除首条欢迎消息外的内容
-      const nodes = Array.from(chatEl.querySelectorAll('.msg'));
-      for(let i=1;i<nodes.length;i++) nodes[i].remove();
-      scrollToBottom();
-    });
-
+    // 页面初始化
+    checkHealth();
     loadHistory();
-    setTimeout(() => inputEl.focus(), 200);
+    setTimeout(() => inputEl.focus(), 150);
   </script>
 </body>
 </html>
-
-

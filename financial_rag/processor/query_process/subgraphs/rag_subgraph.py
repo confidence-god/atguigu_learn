@@ -596,7 +596,11 @@ def create_rag_subgraph(
     workflow.add_edge("bge_rerank_node", "parent_hydrate_node")
     workflow.add_edge("parent_hydrate_node", END)
 
-    return workflow.compile()
+    compiled = workflow.compile()
+    # 强制流式/astream_events 模式下也仅向主图回写 output_schema 声明的互斥输出键，
+    # 避免 hybrid 并行汇合时回传 task_id 等共享输入键触发 INVALID_CONCURRENT_GRAPH_UPDATE
+    compiled.stream_channels = list(compiled.output_channels)
+    return compiled
 
 
 rag_subgraph = create_rag_subgraph()
