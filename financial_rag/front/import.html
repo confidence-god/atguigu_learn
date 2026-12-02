@@ -1,763 +1,1173 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>金融知识库智能问答系统 · 知识库管理</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --panel: rgba(30, 41, 59, 0.78);
-            --panel-dark: rgba(15, 23, 42, 0.65);
-            --text: #e2e8f0;
-            --muted: #94a3b8;
-            --brand: #38bdf8;
-            --brand2: #818cf8;
-            --border: rgba(255, 255, 255, 0.1);
-            --ok: #10b981;
-            --warn: #f59e0b;
-            --err: #ef4444;
-            --info: #3b82f6;
-            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            min-height: 100vh;
-            background-color: var(--bg);
-            background-image:
-                radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 50%),
-                radial-gradient(circle at 85% 30%, rgba(129, 140, 248, 0.08) 0%, transparent 50%),
-                linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-            color: var(--text);
-        }
-
-        .container {
-            width: 100%;
-            max-width: 1080px;
-            background: var(--panel);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-radius: 16px;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            align-self: flex-start;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding: 14px 20px;
-            border-bottom: 1px solid var(--border);
-            background: rgba(15, 23, 42, 0.55);
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .logo {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, var(--brand), var(--brand2));
-            box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 15px;
-            color: #fff;
-            flex-shrink: 0;
-        }
-
-        .title {
-            display: flex;
-            flex-direction: column;
-            line-height: 1.2;
-        }
-
-        .title strong {
-            font-size: 15px;
-            color: #f8fafc;
-        }
-
-        .title span {
-            font-size: 12px;
-            color: var(--muted);
-            margin-top: 2px;
-        }
-
-        .nav-tabs {
-            display: flex;
-            gap: 8px;
-            margin-left: 16px;
-        }
-
-        .nav-link {
-            text-decoration: none;
-            color: var(--muted);
-            font-size: 13px;
-            padding: 7px 14px;
-            border-radius: 10px;
-            border: 1px solid transparent;
-            transition: all 0.2s ease;
-        }
-
-        .nav-link:hover {
-            color: #f8fafc;
-            background: rgba(255, 255, 255, 0.06);
-        }
-
-        .nav-link.active {
-            color: #fff;
-            background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
-            border-color: rgba(56, 189, 248, 0.45);
-            font-weight: 600;
-        }
-
-        .top-actions {
-            margin-left: auto;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .health-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            color: var(--muted);
-            border: 1px solid var(--border);
-            padding: 5px 11px;
-            border-radius: 999px;
-            background: rgba(15, 23, 42, 0.6);
-            cursor: pointer;
-            user-select: none;
-        }
-
-        .health-pill:hover {
-            border-color: rgba(56, 189, 248, 0.4);
-            color: var(--text);
-        }
-
-        .health-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #64748b;
-        }
-
-        .health-dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
-        .health-dot.degraded { background: var(--warn); box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
-        .health-dot.error { background: var(--err); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
-
-        .main-content {
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 24px;
-        }
-
-        .section-card {
-            background: rgba(15, 23, 42, 0.42);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 20px;
-        }
-
-        .section-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .section-title {
-            margin: 0;
-            font-size: 16px;
-            font-weight: 600;
-            color: #f8fafc;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .upload-options {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 18px;
-            margin-bottom: 16px;
-            padding: 12px 16px;
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-        }
-
-        .option-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #cbd5e1;
-        }
-
-        .option-group label {
-            white-space: nowrap;
-            color: var(--muted);
-        }
-
-        select {
-            background: rgba(15, 23, 42, 0.9);
-            color: #f1f5f9;
-            border: 1px solid rgba(148, 163, 184, 0.3);
-            border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 13px;
-            outline: none;
-            cursor: pointer;
-        }
-
-        select:focus {
-            border-color: var(--brand);
-        }
-
-        .checkbox-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            user-select: none;
-            color: #cbd5e1 !important;
-        }
-
-        .checkbox-label input[type="checkbox"] {
-            accent-color: var(--brand);
-            width: 15px;
-            height: 15px;
-            cursor: pointer;
-        }
-
-        .option-tip {
-            margin-left: auto;
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .upload-area {
-            border: 2px dashed rgba(56, 189, 248, 0.4);
-            background: rgba(15, 23, 42, 0.45);
-            border-radius: 12px;
-            padding: 32px 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-        .upload-area:hover,
-        .upload-area.dragover {
-            border-color: var(--brand);
-            background: rgba(56, 189, 248, 0.08);
-            box-shadow: inset 0 0 20px rgba(56, 189, 248, 0.12);
-        }
-
-        .upload-icon {
-            font-size: 38px;
-            margin-bottom: 10px;
-        }
-
-        .upload-text {
-            color: #e2e8f0;
-            font-size: 15px;
-            font-weight: 500;
-        }
-
-        .upload-subtext {
-            color: var(--muted);
-            font-size: 12px;
-            margin-top: 6px;
-        }
-
-        .file-input {
-            display: none;
-        }
-
-        .file-list {
-            margin-top: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .file-item {
-            background: var(--panel-dark);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 16px;
-        }
-
-        .file-info {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-            min-width: 0;
-        }
-
-        .file-header {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .file-name {
-            font-weight: 600;
-            color: #f1f5f9;
-            font-size: 14px;
-            word-break: break-all;
-        }
-
-        .file-meta-tag {
-            font-size: 11px;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.25);
-            color: #7dd3fc;
-        }
-
-        .file-size {
-            font-size: 12px;
-            color: var(--muted);
-            margin-left: auto;
-        }
-
-        .status-badge {
-            padding: 5px 12px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-            color: #fff;
-            min-width: 74px;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .status-uploading { background: linear-gradient(135deg, #f59e0b, #d97706); }
-        .status-processing { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-        .status-completed { background: linear-gradient(135deg, #10b981, #059669); }
-        .status-skipped { background: linear-gradient(135deg, #d97706, #b45309); }
-        .status-error,
-        .status-failed { background: linear-gradient(135deg, #ef4444, #dc2626); }
-
-        .progress-wrapper {
-            margin-top: 4px;
-        }
-
-        .progress-bar-container {
-            width: 100%;
-            height: 6px;
-            background-color: rgba(15, 23, 42, 0.9);
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .progress-bar {
-            height: 100%;
-            width: 0%;
-            border-radius: 3px;
-            transition: width 0.35s ease;
-            background: linear-gradient(90deg, #3b82f6, #60a5fa);
-        }
-
-        .progress-text {
-            font-size: 12px;
-            color: var(--muted);
-            margin-top: 4px;
-            text-align: right;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .log-details {
-            margin-top: 10px;
-            font-size: 12px;
-            color: #cbd5e1;
-            background: rgba(15, 23, 42, 0.55);
-            border-radius: 10px;
-            padding: 10px 14px;
-            border: 1px solid rgba(56, 189, 248, 0.14);
-        }
-
-        .log-details summary {
-            cursor: pointer;
-            user-select: none;
-            color: #e2e8f0;
-            font-weight: 500;
-        }
-
-        .log-list {
-            margin: 8px 0 0 0;
-            padding: 0 0 0 18px;
-            list-style: none;
-            max-height: 190px;
-            overflow-y: auto;
-            position: relative;
-        }
-
-        .log-list::before {
-            content: "";
-            position: absolute;
-            left: 6px;
-            top: 6px;
-            bottom: 6px;
-            width: 2px;
-            background: rgba(56, 189, 248, 0.25);
-        }
-
-        .log-list li {
-            padding: 5px 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            position: relative;
-        }
-
-        .log-list li::before {
-            content: "";
-            position: absolute;
-            left: -15px;
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #475569;
-        }
-
-        .log-done { color: #d1fae5; }
-        .log-done::before { background: var(--ok) !important; }
-        .log-running { color: #bae6fd; }
-        .log-running::before { background: var(--info) !important; }
-        .log-warn { color: #fde68a; }
-        .log-warn::before { background: var(--warn) !important; }
-        .log-err { color: #fca5a5; }
-        .log-err::before { background: var(--err) !important; }
-
-        .log-duration {
-            margin-left: auto;
-            font-size: 11px;
-            color: #67e8f9;
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid rgba(56, 189, 248, 0.2);
-            padding: 1px 8px;
-            border-radius: 999px;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .btn {
-            border: 1px solid var(--border);
-            background: rgba(30, 41, 59, 0.85);
-            color: #e2e8f0;
-            padding: 7px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .btn:hover:not(:disabled) {
-            border-color: rgba(56, 189, 248, 0.5);
-            background: rgba(56, 189, 248, 0.15);
-        }
-
-        .btn:disabled {
-            opacity: 0.55;
-            cursor: not-allowed;
-        }
-
-        .btn-danger {
-            border-color: rgba(239, 68, 68, 0.35);
-            background: rgba(239, 68, 68, 0.12);
-            color: #fca5a5;
-            padding: 5px 10px;
-        }
-
-        .btn-danger:hover:not(:disabled) {
-            border-color: rgba(239, 68, 68, 0.7);
-            background: rgba(239, 68, 68, 0.26);
-            color: #fff;
-        }
-
-        .toolbar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .doc-count {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .table-wrap {
-            width: 100%;
-            overflow-x: auto;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: rgba(15, 23, 42, 0.55);
-        }
-
-        table.doc-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            min-width: 760px;
-        }
-
-        .doc-table th,
-        .doc-table td {
-            padding: 10px 12px;
-            text-align: left;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            vertical-align: middle;
-        }
-
-        .doc-table th {
-            color: var(--muted);
-            font-weight: 600;
-            font-size: 12px;
-            background: rgba(15, 23, 42, 0.75);
-            white-space: nowrap;
-        }
-
-        .doc-table tbody tr:hover {
-            background: rgba(56, 189, 248, 0.05);
-        }
-
-        .doc-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .doc-filename {
-            font-weight: 500;
-            color: #f1f5f9;
-            max-width: 280px;
-            word-break: break-all;
-        }
-
-        .doc-id-sub {
-            font-size: 11px;
-            color: #64748b;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            margin-top: 2px;
-        }
-
-        .doc-err-sub {
-            font-size: 11px;
-            color: #fca5a5;
-            margin-top: 2px;
-        }
-
-        .cat-tag {
-            display: inline-block;
-            font-size: 11px;
-            padding: 2px 8px;
-            border-radius: 6px;
-            background: rgba(129, 140, 248, 0.16);
-            border: 1px solid rgba(129, 140, 248, 0.3);
-            color: #c7d2fe;
-            white-space: nowrap;
-        }
-
-        .mini-status {
-            display: inline-block;
-            font-size: 11px;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .mini-status.completed { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
-        .mini-status.processing { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
-        .mini-status.failed { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-
-        .empty-state {
-            text-align: center;
-            padding: 28px 12px;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        .toast {
-            position: fixed;
-            right: 20px;
-            bottom: 20px;
-            max-width: 420px;
-            padding: 12px 16px;
-            border-radius: 10px;
-            font-size: 13px;
-            color: #f8fafc;
-            background: rgba(15, 23, 42, 0.95);
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-            opacity: 0;
-            transform: translateY(10px);
-            pointer-events: none;
-            transition: all 0.25s ease;
-            z-index: 1000;
-        }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .toast.error {
-            border-color: rgba(239, 68, 68, 0.6);
-            color: #fecaca;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Financial RAG · 知识库管理</title>
+  <style>
+    :root {
+      --bg-canvas: #FAF8F5;
+      --bg-sidebar: #F3F0EA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F4F1EB;
+      --bg-active-nav: #E8E3D9;
+      --bg-hover-nav: #ECE7DE;
+      --bg-tag: #EFECE6;
+      --border-subtle: #E7E2D8;
+      --border-input: #DDD6CA;
+      --border-dashed: #D5CBBE;
+      --text-primary: #2B2825;
+      --text-secondary: #6F6A63;
+      --text-muted: #9B958C;
+      --text-inverse: #FFFFFF;
+      --accent: #C66B3D;
+      --accent-hover: #B35C30;
+      --accent-soft: #F7EAE2;
+      --accent-border: #E5B9A1;
+      --ok: #5B9A78;
+      --ok-bg: #EBF4EE;
+      --ok-border: #C7E0D2;
+      --warn: #C88A3B;
+      --warn-bg: #F8F0E3;
+      --warn-border: #E7CEAA;
+      --err: #C4514B;
+      --err-bg: #FBECEB;
+      --err-border: #E9C0BD;
+      --info: #4A7A9B;
+      --info-bg: #EBF2F7;
+      --info-border: #C5DBE8;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+      --shadow-card: 0 1px 3px rgba(43, 40, 37, 0.04);
+      --shadow-toast: 0 10px 28px rgba(43, 40, 37, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+
+    /* ==================== 左侧固定导航栏 ==================== */
+    .sidebar {
+      width: 240px;
+      flex: 0 0 240px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 16px 20px;
+      user-select: none;
+    }
+
+    .sidebar-top {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 2px 6px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .brand-text strong {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-text span {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+      text-align: left;
+    }
+
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      transition: color 0.16s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover-nav);
+    }
+
+    .nav-item:hover svg {
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--bg-active-nav);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .nav-item.active svg {
+      color: var(--text-primary);
+    }
+
+    .sidebar-slogan {
+      padding: 12px 12px 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .session-card {
+      padding: 0 8px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .session-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .session-card-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .session-card-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .health-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .health-bar:hover {
+      background: var(--bg-hover-nav);
+    }
+
+    .health-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .health-dot.ok { background: var(--ok); }
+    .health-dot.degraded { background: var(--warn); }
+    .health-dot.error { background: var(--err); }
+
+    .health-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .health-refresh svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .health-bar.loading .health-refresh svg {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ==================== 右侧主工作区 ==================== */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background: var(--bg-canvas);
+    }
+
+    .topbar {
+      height: 60px;
+      flex: 0 0 60px;
+      padding: 0 36px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg-canvas);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      border: 1px solid var(--border-input);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .page-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .storage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: border-color 0.16s ease;
+    }
+
+    .storage-pill:hover {
+      border-color: var(--border-input);
+    }
+
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 36px 36px;
+    }
+
+    .content-scroll::-webkit-scrollbar {
+      width: 7px;
+    }
+
+    .content-scroll::-webkit-scrollbar-thumb {
+      background: #DFD9CE;
+      border-radius: 999px;
+    }
+
+    .content-column {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* ==================== 纸感卡片区块 ==================== */
+    .section-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .doc-count {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* 上传参数条 */
+    .upload-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 16px;
+      padding: 11px 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .option-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .option-group > label {
+      white-space: nowrap;
+      color: var(--text-secondary);
+    }
+
+    select {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-input);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.16s ease;
+    }
+
+    select:focus,
+    select:hover {
+      border-color: var(--accent);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-primary) !important;
+    }
+
+    .checkbox-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .option-tip {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* 虚线拖拽上传区 */
+    .upload-area {
+      border: 1.5px dashed var(--border-dashed);
+      background: var(--bg-canvas);
+      border-radius: 12px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+      border-color: var(--accent);
+      background: #FDF7F3;
+    }
+
+    .upload-icon-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .upload-text {
+      color: var(--text-primary);
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .upload-subtext {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    /* 实时上传任务列表 */
+    .file-list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .file-list:empty {
+      margin-top: 0;
+    }
+
+    .file-item {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .file-name {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      word-break: break-all;
+    }
+
+    .file-meta-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .file-meta-tag.overwrite {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .file-size {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .status-badge {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      min-width: 68px;
+      text-align: center;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    .status-uploading {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .status-processing {
+      background: var(--info-bg);
+      border-color: var(--info-border);
+      color: var(--info);
+    }
+
+    .status-completed {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .status-skipped {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .status-error,
+    .status-failed {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err);
+    }
+
+    .progress-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-bar-container {
+      flex: 1;
+      height: 6px;
+      background: var(--bg-active-nav);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+      background: var(--accent);
+    }
+
+    .progress-text {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      min-width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-details {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 9px 13px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .log-details summary {
+      cursor: pointer;
+      user-select: none;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .log-list {
+      margin: 8px 0 0;
+      padding: 0 0 0 18px;
+      list-style: none;
+      max-height: 190px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .log-list::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 7px;
+      bottom: 7px;
+      width: 1.5px;
+      background: var(--border-subtle);
+    }
+
+    .log-list li {
+      padding: 4px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      line-height: 1.45;
+    }
+
+    .log-list li::before {
+      content: "";
+      position: absolute;
+      left: -16px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .log-done { color: var(--text-secondary); }
+    .log-done::before { background: var(--ok) !important; }
+    .log-running { color: var(--text-primary); font-weight: 500; }
+    .log-running::before { background: var(--accent) !important; }
+    .log-warn { color: #9C6924; }
+    .log-warn::before { background: var(--warn) !important; }
+    .log-err { color: var(--err); }
+    .log-err::before { background: var(--err) !important; }
+
+    .log-duration {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* 工具栏与按钮 */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--accent-border);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err);
+      padding: 4px 11px;
+      font-size: 12px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--err);
+      background: var(--err);
+      color: var(--text-inverse);
+    }
+
+    /* 纸感极简文档表格 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-surface);
+    }
+
+    table.doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 780px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-table th,
+    .doc-table td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    .doc-table th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      background: var(--bg-subtle);
+      white-space: nowrap;
+    }
+
+    .doc-table tbody tr:nth-child(even) {
+      background: #FCFBF9;
+    }
+
+    .doc-table tbody tr:hover {
+      background: #F7F3EC;
+    }
+
+    .doc-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .doc-filename {
+      font-weight: 500;
+      color: var(--text-primary);
+      max-width: 280px;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    .doc-id-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .doc-err-sub {
+      font-size: 11px;
+      color: var(--err);
+      margin-top: 3px;
+    }
+
+    .cat-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-tag);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .mono-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .mini-status {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .mini-status.completed {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok-border);
+    }
+
+    .mini-status.processing {
+      background: var(--info-bg);
+      color: var(--info);
+      border-color: var(--info-border);
+    }
+
+    .mini-status.failed {
+      background: var(--err-bg);
+      color: var(--err);
+      border-color: var(--err-border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      max-width: 440px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-border);
+      box-shadow: var(--shadow-toast);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.error {
+      border-color: var(--err);
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    /* 移动端适配 */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 40, 37, 0.25);
+      z-index: 40;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .mobile-menu-btn { display: inline-flex; }
+      .topbar, .content-scroll { padding-left: 16px; padding-right: 16px; }
+      .page-subtitle, .storage-pill { display: none; }
+      .option-tip { margin-left: 0; width: 100%; }
+    }
+  </style>
 </head>
 <body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-<div class="container">
-    <div class="topbar">
-        <div class="brand">
-            <div class="logo">金</div>
-            <div class="title">
-                <strong>金融知识库智能问答系统</strong>
-                <span>多源文档异步导入 · 跨库文档管理</span>
-            </div>
-        </div>
-        <nav class="nav-tabs" aria-label="主导航">
-            <a href="/chat" class="nav-link">智能问答</a>
-            <a href="/import" class="nav-link active">知识库管理</a>
+    <!-- 左侧固定导航栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a href="/chat" class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <path d="M4.5 9.5L16 22.5L27.5 9.5" stroke="#C66B3D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.5 9.5L16 17L22.5 9.5" stroke="#6B625B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <strong>Financial RAG</strong>
+            <span>金融知识问答</span>
+          </div>
+        </a>
+
+        <nav class="nav-list" aria-label="主导航">
+          <a href="/chat?new=1" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>新建会话</span>
+          </a>
+
+          <a href="/chat" class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <path d="M8 10h8"/>
+              <path d="M8 14h5"/>
+            </svg>
+            <span>智能问答</span>
+          </a>
+
+          <a href="/import" class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="5" x="2" y="3" rx="1"/>
+              <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/>
+              <path d="M10 12h4"/>
+            </svg>
+            <span>知识库管理</span>
+          </a>
         </nav>
-        <div class="top-actions">
-            <div class="health-pill" id="healthPill" title="点击刷新五存储引擎连通性">
-                <span class="health-dot" id="healthDot"></span>
-                <span id="healthText">检测服务状态...</span>
-            </div>
-        </div>
-    </div>
 
-    <div class="main-content">
-        <!-- 1. 文档上传与实时进度 -->
-        <section class="section-card">
+        <div class="sidebar-slogan">让资料成为回答的依据</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="session-card">
+          <div class="session-card-title">当前会话</div>
+          <div class="session-card-id" id="sidebarSessionId">-</div>
+          <div class="session-card-sub">自动恢复本会话消息</div>
+        </div>
+
+        <div class="health-bar" id="healthPill" title="点击刷新五存储引擎连通性">
+          <span class="health-status">
+            <span class="health-dot" id="healthDot"></span>
+            <span id="healthText">检测中...</span>
+          </span>
+          <span class="health-refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+            <span>点击刷新</span>
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主工作区 -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="打开菜单">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+          <h1 class="page-title">知识库管理</h1>
+          <span class="page-subtitle">多源文档异步导入 · 跨库文档管理</span>
+        </div>
+
+        <div class="storage-pill" id="storagePill" title="点击刷新五存储引擎状态">
+          <span class="health-dot" id="storageDot"></span>
+          <span id="storageText">正在检测五存储引擎...</span>
+        </div>
+      </header>
+
+      <div class="content-scroll">
+        <div class="content-column">
+          <!-- 1. 文档上传与实时进度 -->
+          <section class="section-card">
             <div class="section-header">
-                <h2 class="section-title">文档导入</h2>
+              <h2 class="section-title">文档导入</h2>
+              <span class="section-hint">支持多文件批量上传，自动 SHA-256 内容去重</span>
             </div>
 
             <div class="upload-options">
-                <div class="option-group">
-                    <label for="docCategory">文档分类：</label>
-                    <select id="docCategory">
-                        <option value="auto" selected>自动识别</option>
-                        <option value="financial_report">财报年报</option>
-                        <option value="fund_doc">基金资料</option>
-                        <option value="policy">政策法规</option>
-                        <option value="faq">用户FAQ</option>
-                        <option value="risk_disclosure">风险揭示</option>
-                    </select>
-                </div>
+              <div class="option-group">
+                <label for="docCategory">文档分类：</label>
+                <select id="docCategory">
+                  <option value="auto" selected>自动识别</option>
+                  <option value="financial_report">财报年报</option>
+                  <option value="fund_doc">基金资料</option>
+                  <option value="policy">政策法规</option>
+                  <option value="faq">用户FAQ</option>
+                  <option value="risk_disclosure">风险揭示</option>
+                </select>
+              </div>
 
-                <div class="option-group">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="overwriteToggle">
-                        覆盖同名/同内容旧版
-                    </label>
-                </div>
+              <div class="option-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="overwriteToggle" />
+                  <span>覆盖同名/同内容旧版</span>
+                </label>
+              </div>
 
-                <div class="option-tip">
-                    Excel/CSV 默认清洗入 PostgreSQL 财务指标表；选“用户FAQ”时转为 Q-A 段落入向量库
-                </div>
+              <div class="option-tip">
+                Excel/CSV 默认清洗入 PostgreSQL 财务指标表；选“用户FAQ”时转为 Q-A 段落入向量库
+              </div>
             </div>
 
             <div class="upload-area" id="dropZone">
-                <div class="upload-icon">☁️</div>
-                <div class="upload-text">点击或拖拽金融资料到此处上传</div>
-                <div class="upload-subtext">支持格式：.pdf / .md / .xlsx / .xls / .csv（支持多文件批量上传，自动 SHA-256 去重）</div>
-                <input type="file" id="fileInput" class="file-input" accept=".pdf,.md,.xlsx,.xls,.csv" multiple>
+              <div class="upload-icon-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                  <path d="M12 12v9"/>
+                  <path d="m16 16-4-4-4 4"/>
+                </svg>
+              </div>
+              <div class="upload-text">点击或拖拽金融资料到此处上传</div>
+              <div class="upload-subtext">支持格式：.pdf / .md / .xlsx / .xls / .csv</div>
+              <input type="file" id="fileInput" class="file-input" accept=".pdf,.md,.xlsx,.xls,.csv" multiple />
             </div>
 
             <div id="fileList" class="file-list"></div>
-        </section>
+          </section>
 
-        <!-- 2. 已入库文档列表与级联删除 -->
-        <section class="section-card">
+          <!-- 2. 已入库文档列表与级联删除 -->
+          <section class="section-card">
             <div class="section-header">
-                <h2 class="section-title">
-                    已入库文档列表
-                    <span class="doc-count" id="docCountText"></span>
-                </h2>
-                <div class="toolbar">
-                    <select id="filterCategory" aria-label="按文档分类筛选">
-                        <option value="">全部分类</option>
-                        <option value="financial_report">财报年报</option>
-                        <option value="fund_doc">基金资料</option>
-                        <option value="policy">政策法规</option>
-                        <option value="faq">用户FAQ</option>
-                        <option value="risk_disclosure">风险揭示</option>
-                    </select>
-                    <button type="button" class="btn" id="btnRefreshDocs">刷新列表</button>
-                </div>
+              <h2 class="section-title">
+                <span>已入库文档列表</span>
+                <span class="doc-count" id="docCountText"></span>
+              </h2>
+              <div class="toolbar">
+                <select id="filterCategory" aria-label="按文档分类筛选">
+                  <option value="">全部分类</option>
+                  <option value="financial_report">财报年报</option>
+                  <option value="fund_doc">基金资料</option>
+                  <option value="policy">政策法规</option>
+                  <option value="faq">用户FAQ</option>
+                  <option value="risk_disclosure">风险揭示</option>
+                </select>
+                <button type="button" class="btn" id="btnRefreshDocs">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                    <path d="M21 3v6h-6"/>
+                  </svg>
+                  <span>刷新列表</span>
+                </button>
+              </div>
             </div>
 
             <div class="table-wrap">
-                <table class="doc-table">
-                    <thead>
-                        <tr>
-                            <th>文件名 / 文档ID</th>
-                            <th>分类</th>
-                            <th>主体 / 代码</th>
-                            <th>年份</th>
-                            <th>切片 / 父块</th>
-                            <th>状态</th>
-                            <th>更新时间</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="docTableBody">
-                        <tr>
-                            <td colspan="8" class="empty-state">正在加载已入库文档...</td>
-                        </tr>
-                    </tbody>
-                </table>
+              <table class="doc-table">
+                <thead>
+                  <tr>
+                    <th>文件名 / 文档ID</th>
+                    <th>分类</th>
+                    <th>主体 / 代码</th>
+                    <th>年份</th>
+                    <th>切片 / 父块</th>
+                    <th>状态</th>
+                    <th>更新时间</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="docTableBody">
+                  <tr>
+                    <td colspan="8" class="empty-state">正在加载已入库文档...</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-        </section>
-    </div>
-</div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
 
-<div class="toast" id="toast"></div>
+  <div class="toast" id="toast"></div>
 
-<script>
+  <script>
     const API_PREFIX = location.protocol === 'file:' ? 'http://127.0.0.1:8002/api' : '/api';
+    const SESSION_STORAGE_KEY = 'finrag_session_id';
 
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
@@ -771,501 +1181,544 @@
     const healthPill = document.getElementById('healthPill');
     const healthDot = document.getElementById('healthDot');
     const healthText = document.getElementById('healthText');
+    const storagePill = document.getElementById('storagePill');
+    const storageDot = document.getElementById('storageDot');
+    const storageText = document.getElementById('storageText');
+    const sidebarSessionIdEl = document.getElementById('sidebarSessionId');
     const toastEl = document.getElementById('toast');
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarBackdropEl = document.getElementById('sidebarBackdrop');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 
     const CATEGORY_LABELS = {
-        auto: '自动识别',
-        financial_report: '财报年报',
-        fund_doc: '基金资料',
-        policy: '政策法规',
-        faq: '用户FAQ',
-        risk_disclosure: '风险揭示'
+      auto: '自动识别',
+      financial_report: '财报年报',
+      fund_doc: '基金资料',
+      policy: '政策法规',
+      faq: '用户FAQ',
+      risk_disclosure: '风险揭示'
     };
 
     const DOC_STATUS_LABELS = {
-        completed: '已完成',
-        processing: '处理中',
-        failed: '失败'
+      completed: '已完成',
+      processing: '处理中',
+      failed: '失败'
     };
+
+    // 同步左侧会话 ID 显示
+    const savedSession = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (sidebarSessionIdEl) {
+      sidebarSessionIdEl.textContent = savedSession || '未建立会话';
+      if (savedSession) sidebarSessionIdEl.title = savedSession;
+    }
+
+    // 移动端抽屉
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener('click', () => {
+        sidebarEl.classList.toggle('open');
+        sidebarBackdropEl.classList.toggle('open');
+      });
+    }
+    sidebarBackdropEl.addEventListener('click', () => {
+      sidebarEl.classList.remove('open');
+      sidebarBackdropEl.classList.remove('open');
+    });
 
     let toastTimer = null;
     function showToast(message, isError = false) {
-        toastEl.textContent = message;
-        toastEl.className = 'toast show' + (isError ? ' error' : '');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            toastEl.classList.remove('show');
-        }, 3800);
+      toastEl.textContent = message;
+      toastEl.className = 'toast show' + (isError ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 3800);
     }
 
     function escapeHtml(str) {
-        return String(str == null ? '' : str)
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#039;');
+      return String(str == null ? '' : str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
     }
 
     function formatSize(bytes) {
-        if (!Number.isFinite(bytes) || bytes < 0) return '-';
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      if (!Number.isFinite(bytes) || bytes < 0) return '-';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
     function formatDuration(seconds) {
-        const s = Number(seconds);
-        if (!Number.isFinite(s)) return '';
-        if (s < 60) return s.toFixed(1) + 's';
-        const mins = Math.floor(s / 60);
-        const rem = (s % 60).toFixed(0);
-        return `${mins}m${rem}s`;
+      const s = Number(seconds);
+      if (!Number.isFinite(s)) return '';
+      if (s < 60) return s.toFixed(1) + 's';
+      const mins = Math.floor(s / 60);
+      const rem = (s % 60).toFixed(0);
+      return `${mins}m${rem}s`;
     }
 
     function formatDateTime(isoStr) {
-        if (!isoStr) return '-';
-        const d = new Date(isoStr);
-        if (Number.isNaN(d.getTime())) return String(isoStr);
-        return d.toLocaleString('zh-CN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     }
 
     async function extractErrorDetail(response, fallbackMsg) {
-        try {
-            const ct = response.headers.get('content-type') || '';
-            if (ct.includes('application/json')) {
-                const payload = await response.json();
-                if (payload && payload.detail) return String(payload.detail);
-                if (payload && payload.message) return String(payload.message);
-            }
-            const text = await response.text();
-            if (text) return text;
-        } catch (_) {}
-        return fallbackMsg;
+      try {
+        const ct = response.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const payload = await response.json();
+          if (payload && payload.detail) return String(payload.detail);
+          if (payload && payload.message) return String(payload.message);
+        }
+        const text = await response.text();
+        if (text) return text;
+      } catch (_) {}
+      return fallbackMsg;
     }
 
     // ==================== 1. 服务健康检查 ====================
     async function checkHealth() {
-        healthDot.className = 'health-dot';
-        healthText.textContent = '检测中...';
-        try {
-            const res = await fetch(`${API_PREFIX}/health`);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            const deps = data.dependencies || {};
-            const depSummary = Object.entries(deps)
-                .map(([k, v]) => `${k}: ${v}`)
-                .join('\n');
-            healthPill.title = depSummary ? `五引擎状态（点击刷新）：\n${depSummary}` : '点击刷新状态';
+      healthPill.classList.add('loading');
+      healthDot.className = 'health-dot';
+      healthText.textContent = '检测中...';
+      if (storageDot) storageDot.className = 'health-dot';
+      if (storageText) storageText.textContent = '检测五存储引擎...';
 
-            if (data.status === 'ok') {
-                healthDot.className = 'health-dot ok';
-                healthText.textContent = '五引擎正常';
-            } else {
-                const badCount = Object.values(deps).filter(v => v !== 'ok').length;
-                healthDot.className = 'health-dot degraded';
-                healthText.textContent = `部分降级 (${badCount}项异常)`;
-            }
-        } catch (err) {
-            healthDot.className = 'health-dot error';
-            healthText.textContent = '服务不可达';
-            healthPill.title = `健康检查失败：${err.message || err}`;
+      try {
+        const res = await fetch(`${API_PREFIX}/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const deps = data.dependencies || {};
+        const depSummary = Object.entries(deps)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join('\n');
+        const tip = depSummary ? `五引擎状态（点击刷新）：\n${depSummary}` : '点击刷新状态';
+        healthPill.title = tip;
+        if (storagePill) storagePill.title = tip;
+
+        if (data.status === 'ok') {
+          healthDot.className = 'health-dot ok';
+          healthText.textContent = '五引擎正常';
+          if (storageDot) storageDot.className = 'health-dot ok';
+          if (storageText) storageText.textContent = 'Milvus · MongoDB · PostgreSQL · MinIO · Redis 已就绪';
+        } else {
+          const badCount = Object.values(deps).filter(v => v !== 'ok').length;
+          healthDot.className = 'health-dot degraded';
+          healthText.textContent = `部分降级 (${badCount})`;
+          if (storageDot) storageDot.className = 'health-dot degraded';
+          if (storageText) storageText.textContent = `存储引擎部分降级（${badCount} 项异常，悬停查看）`;
         }
+      } catch (err) {
+        const errTip = `健康检查失败：${err.message || err}`;
+        healthDot.className = 'health-dot error';
+        healthText.textContent = '服务不可达';
+        healthPill.title = errTip;
+        if (storageDot) storageDot.className = 'health-dot error';
+        if (storageText) storageText.textContent = '服务不可达（点击重试）';
+        if (storagePill) storagePill.title = errTip;
+      } finally {
+        healthPill.classList.remove('loading');
+      }
     }
 
     healthPill.addEventListener('click', checkHealth);
+    if (storagePill) storagePill.addEventListener('click', checkHealth);
 
     // ==================== 2. 文件上传与轮询进度 ====================
     dropZone.addEventListener('click', () => fileInput.click());
 
     dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('dragover');
+      e.preventDefault();
+      dropZone.classList.add('dragover');
     });
 
     dropZone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('dragover');
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
     });
 
     dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('dragover');
-        handleFiles(e.dataTransfer.files);
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
     });
 
     fileInput.addEventListener('change', (e) => {
-        handleFiles(e.target.files);
-        fileInput.value = '';
+      handleFiles(e.target.files);
+      fileInput.value = '';
     });
 
     function handleFiles(files) {
-        if (!files || files.length === 0) return;
-        Array.from(files).forEach(uploadFile);
+      if (!files || files.length === 0) return;
+      Array.from(files).forEach(uploadFile);
     }
 
     function estimateTotalNodes(fileName, category) {
-        const lower = String(fileName || '').toLowerCase();
-        if (lower.endsWith('.pdf')) return 9;
-        if (lower.endsWith('.md')) return 8;
-        if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
-            return category === 'faq' ? 8 : 4;
-        }
-        return 6;
+      const lower = String(fileName || '').toLowerCase();
+      if (lower.endsWith('.pdf')) return 9;
+      if (lower.endsWith('.md')) return 8;
+      if (lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv')) {
+        return category === 'faq' ? 8 : 4;
+      }
+      return 6;
     }
 
     function updateProgressUI(wrapper, percentage, tone = 'running') {
-        const bar = wrapper.querySelector('.progress-bar');
-        const text = wrapper.querySelector('.progress-text');
-        const safePct = Math.min(Math.max(percentage, 0), 100);
-        bar.style.width = safePct + '%';
-        text.textContent = Math.round(safePct) + '%';
+      const bar = wrapper.querySelector('.progress-bar');
+      const text = wrapper.querySelector('.progress-text');
+      const safePct = Math.min(Math.max(percentage, 0), 100);
+      bar.style.width = safePct + '%';
+      text.textContent = Math.round(safePct) + '%';
 
-        if (tone === 'completed' || safePct >= 100) {
-            bar.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
-        } else if (tone === 'skipped') {
-            bar.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
-        } else if (tone === 'failed') {
-            bar.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
-        } else {
-            bar.style.background = 'linear-gradient(90deg, #3b82f6, #60a5fa)';
-        }
+      if (tone === 'completed' || safePct >= 100) {
+        bar.style.background = 'var(--ok)';
+      } else if (tone === 'skipped') {
+        bar.style.background = 'var(--warn)';
+      } else if (tone === 'failed') {
+        bar.style.background = 'var(--err)';
+      } else {
+        bar.style.background = 'var(--accent)';
+      }
     }
 
     async function uploadFile(file) {
-        const category = docCategoryEl.value || 'auto';
-        const overwrite = Boolean(overwriteToggleEl.checked);
-        const totalNodes = estimateTotalNodes(file.name, category);
-        const categoryLabel = CATEGORY_LABELS[category] || category;
+      const category = docCategoryEl.value || 'auto';
+      const overwrite = Boolean(overwriteToggleEl.checked);
+      const totalNodes = estimateTotalNodes(file.name, category);
+      const categoryLabel = CATEGORY_LABELS[category] || category;
 
-        const id = 'file-' + Math.random().toString(36).slice(2, 10);
-        const html = `
-            <div class="file-item" id="${id}">
-                <div class="file-info">
-                    <div class="file-header">
-                        <span class="file-name">${escapeHtml(file.name)}</span>
-                        <span class="file-meta-tag">${escapeHtml(categoryLabel)}</span>
-                        ${overwrite ? '<span class="file-meta-tag">覆盖模式</span>' : ''}
-                        <span class="file-size">${formatSize(file.size)}</span>
-                    </div>
-                    <div class="progress-wrapper">
-                        <div class="progress-bar-container">
-                            <div class="progress-bar"></div>
-                        </div>
-                        <div class="progress-text">0%</div>
-                    </div>
-                    <details class="log-details" open>
-                        <summary>准备上传...</summary>
-                        <ul class="log-list"></ul>
-                    </details>
-                </div>
-                <div class="status-badge status-uploading">上传中...</div>
+      const id = 'file-' + Math.random().toString(36).slice(2, 10);
+      const html = `
+        <div class="file-item" id="${id}">
+          <div class="file-info">
+            <div class="file-header">
+              <span class="file-name">${escapeHtml(file.name)}</span>
+              <span class="file-meta-tag">${escapeHtml(categoryLabel)}</span>
+              ${overwrite ? '<span class="file-meta-tag overwrite">覆盖模式</span>' : ''}
+              <span class="file-size">${formatSize(file.size)}</span>
             </div>
-        `;
-        fileList.insertAdjacentHTML('afterbegin', html);
+            <div class="progress-wrapper">
+              <div class="progress-bar-container">
+                <div class="progress-bar"></div>
+              </div>
+              <div class="progress-text">0%</div>
+            </div>
+            <details class="log-details" open>
+              <summary>准备上传...</summary>
+              <ul class="log-list"></ul>
+            </details>
+          </div>
+          <div class="status-badge status-uploading">上传中...</div>
+        </div>
+      `;
+      fileList.insertAdjacentHTML('afterbegin', html);
 
-        const itemEl = document.getElementById(id);
-        const statusBadge = itemEl.querySelector('.status-badge');
-        const progressWrapper = itemEl.querySelector('.progress-wrapper');
-        const logListEl = itemEl.querySelector('.log-list');
-        const logSummary = itemEl.querySelector('.log-details summary');
+      const itemEl = document.getElementById(id);
+      const statusBadge = itemEl.querySelector('.status-badge');
+      const progressWrapper = itemEl.querySelector('.progress-wrapper');
+      const logListEl = itemEl.querySelector('.log-list');
+      const logSummary = itemEl.querySelector('.log-details summary');
 
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('doc_category', category);
-        formData.append('overwrite', overwrite ? 'true' : 'false');
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('doc_category', category);
+      formData.append('overwrite', overwrite ? 'true' : 'false');
 
-        try {
-            updateProgressUI(progressWrapper, 8, 'running');
-            const initLi = document.createElement('li');
-            initLi.className = 'log-running';
-            initLi.textContent = '正在上传文件并创建后台导入任务...';
-            logListEl.appendChild(initLi);
+      try {
+        updateProgressUI(progressWrapper, 8, 'running');
+        const initLi = document.createElement('li');
+        initLi.className = 'log-running';
+        initLi.textContent = '正在上传文件并创建后台导入任务...';
+        logListEl.appendChild(initLi);
 
-            const response = await fetch(`${API_PREFIX}/import/upload`, {
-                method: 'POST',
-                body: formData
-            });
+        const response = await fetch(`${API_PREFIX}/import/upload`, {
+          method: 'POST',
+          body: formData
+        });
 
-            if (!response.ok) {
-                const detail = await extractErrorDetail(response, `上传失败 (HTTP ${response.status})`);
-                throw new Error(detail);
-            }
-
-            const result = await response.json();
-            const taskId = result.task_id;
-
-            statusBadge.textContent = '处理中';
-            statusBadge.className = 'status-badge status-processing';
-            logSummary.textContent = `运行日志（任务ID: ${taskId}）`;
-            updateProgressUI(progressWrapper, Math.round((1 / totalNodes) * 100), 'running');
-
-            pollTaskStatus(taskId, itemEl, totalNodes);
-        } catch (error) {
-            statusBadge.textContent = '上传失败';
-            statusBadge.className = 'status-badge status-error';
-            updateProgressUI(progressWrapper, 0, 'failed');
-            logSummary.textContent = '上传失败';
-            logListEl.innerHTML = '';
-            const errLi = document.createElement('li');
-            errLi.className = 'log-err';
-            errLi.textContent = `上传失败：${error.message || error}`;
-            logListEl.appendChild(errLi);
+        if (!response.ok) {
+          const detail = await extractErrorDetail(response, `上传失败 (HTTP ${response.status})`);
+          throw new Error(detail);
         }
+
+        const result = await response.json();
+        const taskId = result.task_id;
+
+        statusBadge.textContent = '处理中';
+        statusBadge.className = 'status-badge status-processing';
+        logSummary.textContent = `运行日志（任务ID: ${taskId}）`;
+        updateProgressUI(progressWrapper, Math.round((1 / totalNodes) * 100), 'running');
+
+        pollTaskStatus(taskId, itemEl, totalNodes);
+      } catch (error) {
+        statusBadge.textContent = '上传失败';
+        statusBadge.className = 'status-badge status-error';
+        updateProgressUI(progressWrapper, 0, 'failed');
+        logSummary.textContent = '上传失败';
+        logListEl.innerHTML = '';
+        const errLi = document.createElement('li');
+        errLi.className = 'log-err';
+        errLi.textContent = `上传失败：${error.message || error}`;
+        logListEl.appendChild(errLi);
+      }
     }
 
     function renderTaskLogs(itemEl, data, totalNodes) {
-        const logSummary = itemEl.querySelector('.log-details summary');
-        const logListEl = itemEl.querySelector('.log-list');
-        const done = Array.isArray(data.done_list) ? data.done_list : [];
-        const running = Array.isArray(data.running_list) ? data.running_list : [];
-        const durationMap = data.durations || {};
+      const logSummary = itemEl.querySelector('.log-details summary');
+      const logListEl = itemEl.querySelector('.log-list');
+      const done = Array.isArray(data.done_list) ? data.done_list : [];
+      const running = Array.isArray(data.running_list) ? data.running_list : [];
+      const durationMap = data.durations || {};
 
-        let totalDuration = 0;
-        for (const key in durationMap) {
-            const v = Number(durationMap[key]);
-            if (Number.isFinite(v)) totalDuration += v;
+      let totalDuration = 0;
+      for (const key in durationMap) {
+        const v = Number(durationMap[key]);
+        if (Number.isFinite(v)) totalDuration += v;
+      }
+      const durationSuffix = totalDuration > 0 ? ` | 总耗时 ${formatDuration(totalDuration)}` : '';
+      const docSuffix = data.doc_id ? ` | doc_id: ${data.doc_id}` : '';
+      logSummary.textContent = `运行日志（已完成 ${done.length} 步，进行中 ${running.length} 步${durationSuffix}${docSuffix}）`;
+
+      logListEl.innerHTML = '';
+
+      for (const stepName of done) {
+        const li = document.createElement('li');
+        li.className = 'log-done';
+        const span = document.createElement('span');
+        span.textContent = `${stepName} 完成`;
+        li.appendChild(span);
+
+        if (durationMap[stepName] !== undefined) {
+          const dur = document.createElement('span');
+          dur.className = 'log-duration';
+          dur.textContent = formatDuration(durationMap[stepName]);
+          li.appendChild(dur);
         }
-        const durationSuffix = totalDuration > 0 ? ` | 总耗时 ${formatDuration(totalDuration)}` : '';
-        const docSuffix = data.doc_id ? ` | doc_id: ${data.doc_id}` : '';
-        logSummary.textContent = `运行日志（已完成 ${done.length} 步，进行中 ${running.length} 步${durationSuffix}${docSuffix}）`;
+        logListEl.appendChild(li);
+      }
 
-        logListEl.innerHTML = '';
+      for (const stepName of running) {
+        const li = document.createElement('li');
+        li.className = 'log-running';
+        li.textContent = `正在执行：${stepName}...`;
+        logListEl.appendChild(li);
+      }
 
-        for (const stepName of done) {
-            const li = document.createElement('li');
-            li.className = 'log-done';
-            const span = document.createElement('span');
-            span.textContent = `${stepName} 完成`;
-            li.appendChild(span);
+      logListEl.scrollTop = logListEl.scrollHeight;
 
-            if (durationMap[stepName] !== undefined) {
-                const dur = document.createElement('span');
-                dur.className = 'log-duration';
-                dur.textContent = formatDuration(durationMap[stepName]);
-                li.appendChild(dur);
-            }
-            logListEl.appendChild(li);
-        }
-
-        for (const stepName of running) {
-            const li = document.createElement('li');
-            li.className = 'log-running';
-            li.textContent = `正在执行：${stepName}...`;
-            logListEl.appendChild(li);
-        }
-
-        logListEl.scrollTop = logListEl.scrollHeight;
-
-        let pct = (done.length / Math.max(totalNodes, 1)) * 100;
-        if (running.length > 0) {
-            pct += (0.5 / Math.max(totalNodes, 1)) * 100;
-        }
-        return Math.min(pct, 95);
+      let pct = (done.length / Math.max(totalNodes, 1)) * 100;
+      if (running.length > 0) {
+        pct += (0.5 / Math.max(totalNodes, 1)) * 100;
+      }
+      return Math.min(pct, 95);
     }
 
     function pollTaskStatus(taskId, itemEl, totalNodes) {
-        const statusBadge = itemEl.querySelector('.status-badge');
-        const progressWrapper = itemEl.querySelector('.progress-wrapper');
-        const logDetails = itemEl.querySelector('.log-details');
-        let stopped = false;
-        let consecutiveErrors = 0;
+      const statusBadge = itemEl.querySelector('.status-badge');
+      const progressWrapper = itemEl.querySelector('.progress-wrapper');
+      const logDetails = itemEl.querySelector('.log-details');
+      let stopped = false;
+      let consecutiveErrors = 0;
 
-        const timer = setInterval(async () => {
-            if (stopped) return;
-            try {
-                const res = await fetch(`${API_PREFIX}/import/tasks/${encodeURIComponent(taskId)}`);
-                if (!res.ok) {
-                    const detail = await extractErrorDetail(res, `HTTP ${res.status}`);
-                    throw new Error(detail);
-                }
-                const data = await res.json();
-                if (stopped) return;
-                consecutiveErrors = 0;
+      const timer = setInterval(async () => {
+        if (stopped) return;
+        try {
+          const res = await fetch(`${API_PREFIX}/import/tasks/${encodeURIComponent(taskId)}`);
+          if (!res.ok) {
+            const detail = await extractErrorDetail(res, `HTTP ${res.status}`);
+            throw new Error(detail);
+          }
+          const data = await res.json();
+          if (stopped) return;
+          consecutiveErrors = 0;
 
-                const pct = renderTaskLogs(itemEl, data, totalNodes);
-                const status = String(data.status || '').toLowerCase();
+          const pct = renderTaskLogs(itemEl, data, totalNodes);
+          const status = String(data.status || '').toLowerCase();
 
-                if (status === 'completed') {
-                    stopped = true;
-                    clearInterval(timer);
-                    statusBadge.textContent = '已完成';
-                    statusBadge.className = 'status-badge status-completed';
-                    updateProgressUI(progressWrapper, 100, 'completed');
-                    setTimeout(() => { logDetails.open = false; }, 1200);
-                    loadDocuments();
-                } else if (status === 'skipped') {
-                    stopped = true;
-                    clearInterval(timer);
-                    statusBadge.textContent = '已跳过';
-                    statusBadge.className = 'status-badge status-skipped';
-                    updateProgressUI(progressWrapper, 100, 'skipped');
-                    const logListEl = itemEl.querySelector('.log-list');
-                    const warnLi = document.createElement('li');
-                    warnLi.className = 'log-warn';
-                    warnLi.textContent = data.error_message || '文档内容已存在（SHA-256 去重拦截），如需重导请勾选“覆盖同名/同内容旧版”。';
-                    logListEl.appendChild(warnLi);
-                    loadDocuments();
-                } else if (status === 'failed') {
-                    stopped = true;
-                    clearInterval(timer);
-                    statusBadge.textContent = '失败';
-                    statusBadge.className = 'status-badge status-failed';
-                    updateProgressUI(progressWrapper, pct, 'failed');
-                    const logListEl = itemEl.querySelector('.log-list');
-                    const errLi = document.createElement('li');
-                    errLi.className = 'log-err';
-                    errLi.textContent = `导入失败：${data.error_message || '工作流执行异常中止'}`;
-                    logListEl.appendChild(errLi);
-                    loadDocuments();
-                } else {
-                    updateProgressUI(progressWrapper, pct, 'running');
-                }
-            } catch (err) {
-                consecutiveErrors += 1;
-                if (consecutiveErrors >= 5) {
-                    stopped = true;
-                    clearInterval(timer);
-                    statusBadge.textContent = '轮询中断';
-                    statusBadge.className = 'status-badge status-error';
-                    const logListEl = itemEl.querySelector('.log-list');
-                    const errLi = document.createElement('li');
-                    errLi.className = 'log-err';
-                    errLi.textContent = `状态查询失败：${err.message || err}`;
-                    logListEl.appendChild(errLi);
-                }
-            }
-        }, 1200);
+          if (status === 'completed') {
+            stopped = true;
+            clearInterval(timer);
+            statusBadge.textContent = '已完成';
+            statusBadge.className = 'status-badge status-completed';
+            updateProgressUI(progressWrapper, 100, 'completed');
+            setTimeout(() => { logDetails.open = false; }, 1200);
+            loadDocuments();
+          } else if (status === 'skipped') {
+            stopped = true;
+            clearInterval(timer);
+            statusBadge.textContent = '已跳过';
+            statusBadge.className = 'status-badge status-skipped';
+            updateProgressUI(progressWrapper, 100, 'skipped');
+            const logListEl = itemEl.querySelector('.log-list');
+            const warnLi = document.createElement('li');
+            warnLi.className = 'log-warn';
+            warnLi.textContent = data.error_message || '文档内容已存在（SHA-256 去重拦截），如需重导请勾选“覆盖同名/同内容旧版”。';
+            logListEl.appendChild(warnLi);
+            loadDocuments();
+          } else if (status === 'failed') {
+            stopped = true;
+            clearInterval(timer);
+            statusBadge.textContent = '失败';
+            statusBadge.className = 'status-badge status-failed';
+            updateProgressUI(progressWrapper, pct, 'failed');
+            const logListEl = itemEl.querySelector('.log-list');
+            const errLi = document.createElement('li');
+            errLi.className = 'log-err';
+            errLi.textContent = `导入失败：${data.error_message || '工作流执行异常中止'}`;
+            logListEl.appendChild(errLi);
+            loadDocuments();
+          } else {
+            updateProgressUI(progressWrapper, pct, 'running');
+          }
+        } catch (err) {
+          consecutiveErrors += 1;
+          if (consecutiveErrors >= 5) {
+            stopped = true;
+            clearInterval(timer);
+            statusBadge.textContent = '轮询中断';
+            statusBadge.className = 'status-badge status-error';
+            const logListEl = itemEl.querySelector('.log-list');
+            const errLi = document.createElement('li');
+            errLi.className = 'log-err';
+            errLi.textContent = `状态查询失败：${err.message || err}`;
+            logListEl.appendChild(errLi);
+          }
+        }
+      }, 1200);
     }
 
     // ==================== 3. 已入库文档列表与级联删除 ====================
     async function loadDocuments() {
-        const selectedCategory = filterCategoryEl.value;
-        const url = selectedCategory
-            ? `${API_PREFIX}/documents?doc_category=${encodeURIComponent(selectedCategory)}`
-            : `${API_PREFIX}/documents`;
+      const selectedCategory = filterCategoryEl.value;
+      const url = selectedCategory
+        ? `${API_PREFIX}/documents?doc_category=${encodeURIComponent(selectedCategory)}`
+        : `${API_PREFIX}/documents`;
 
-        btnRefreshDocs.disabled = true;
-        try {
-            const res = await fetch(url);
-            if (!res.ok) {
-                const detail = await extractErrorDetail(res, `HTTP ${res.status}`);
-                throw new Error(detail);
-            }
-            const data = await res.json();
-            const items = Array.isArray(data.items) ? data.items : [];
-            const total = Number.isFinite(data.total) ? data.total : items.length;
-            docCountText.textContent = `（共 ${total} 条）`;
-            renderDocumentTable(items);
-        } catch (err) {
-            docCountText.textContent = '';
-            docTableBody.innerHTML = `
-                <tr>
-                    <td colspan="8" class="empty-state" style="color:#fca5a5;">
-                        加载文档列表失败：${escapeHtml(err.message || err)}
-                    </td>
-                </tr>
-            `;
-        } finally {
-            btnRefreshDocs.disabled = false;
+      btnRefreshDocs.disabled = true;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          const detail = await extractErrorDetail(res, `HTTP ${res.status}`);
+          throw new Error(detail);
         }
+        const data = await res.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+        const total = Number.isFinite(data.total) ? data.total : items.length;
+        docCountText.textContent = `（共 ${total} 条）`;
+        renderDocumentTable(items);
+      } catch (err) {
+        docCountText.textContent = '';
+        docTableBody.innerHTML = `
+          <tr>
+            <td colspan="8" class="empty-state" style="color:var(--err);">
+              加载文档列表失败：${escapeHtml(err.message || err)}
+            </td>
+          </tr>
+        `;
+      } finally {
+        btnRefreshDocs.disabled = false;
+      }
     }
 
     function renderDocumentTable(items) {
-        if (!items || items.length === 0) {
-            docTableBody.innerHTML = `
-                <tr>
-                    <td colspan="8" class="empty-state">暂无已入库文档，请先上传 PDF / MD / Excel / CSV 资料。</td>
-                </tr>
-            `;
-            return;
+      if (!items || items.length === 0) {
+        docTableBody.innerHTML = `
+          <tr>
+            <td colspan="8" class="empty-state">暂无已入库文档，请先上传 PDF / MD / Excel / CSV 资料。</td>
+          </tr>
+        `;
+        return;
+      }
+
+      docTableBody.innerHTML = items.map((doc) => {
+        const catLabel = CATEGORY_LABELS[doc.doc_category] || doc.doc_category || '-';
+        const entityName = doc.entity_name || '';
+        const entityCode = doc.entity_code || '';
+        let entityText = '-';
+        if (entityName && entityCode) entityText = `${entityName} (${entityCode})`;
+        else if (entityName) entityText = entityName;
+        else if (entityCode) entityText = entityCode;
+
+        let yearText = doc.report_year && Number(doc.report_year) > 0 ? String(doc.report_year) : '-';
+        if (Array.isArray(doc.covered_years) && doc.covered_years.length > 1) {
+          const sorted = [...doc.covered_years].sort((a, b) => a - b);
+          yearText = `${yearText === '-' ? '' : yearText + ' '}[${sorted[0]}-${sorted[sorted.length - 1]}]`;
         }
 
-        docTableBody.innerHTML = items.map((doc) => {
-            const catLabel = CATEGORY_LABELS[doc.doc_category] || doc.doc_category || '-';
-            const entityName = doc.entity_name || '';
-            const entityCode = doc.entity_code || '';
-            let entityText = '-';
-            if (entityName && entityCode) entityText = `${entityName} (${entityCode})`;
-            else if (entityName) entityText = entityName;
-            else if (entityCode) entityText = entityCode;
+        const statusKey = String(doc.status || 'processing').toLowerCase();
+        const statusText = DOC_STATUS_LABELS[statusKey] || statusKey;
+        const countsText = `${doc.chunk_count || 0} / ${doc.parent_count || 0}`;
+        const updatedAt = formatDateTime(doc.updated_at || doc.created_at);
 
-            let yearText = doc.report_year && Number(doc.report_year) > 0 ? String(doc.report_year) : '-';
-            if (Array.isArray(doc.covered_years) && doc.covered_years.length > 1) {
-                const sorted = [...doc.covered_years].sort((a, b) => a - b);
-                yearText = `${yearText === '-' ? '' : yearText + ' '}[${sorted[0]}-${sorted[sorted.length - 1]}]`;
-            }
-
-            const statusKey = String(doc.status || 'processing').toLowerCase();
-            const statusText = DOC_STATUS_LABELS[statusKey] || statusKey;
-            const countsText = `${doc.chunk_count || 0} / ${doc.parent_count || 0}`;
-            const updatedAt = formatDateTime(doc.updated_at || doc.created_at);
-
-            return `
-                <tr>
-                    <td>
-                        <div class="doc-filename">${escapeHtml(doc.file_name)}</div>
-                        <div class="doc-id-sub" title="${escapeHtml(doc.doc_id)}">${escapeHtml(doc.doc_id)}</div>
-                        ${doc.error_message ? `<div class="doc-err-sub">${escapeHtml(doc.error_message)}</div>` : ''}
-                    </td>
-                    <td><span class="cat-tag">${escapeHtml(catLabel)}</span></td>
-                    <td>${escapeHtml(entityText)}</td>
-                    <td>${escapeHtml(yearText)}</td>
-                    <td>${escapeHtml(countsText)}</td>
-                    <td><span class="mini-status ${escapeHtml(statusKey)}">${escapeHtml(statusText)}</span></td>
-                    <td>${escapeHtml(updatedAt)}</td>
-                    <td>
-                        <button
-                            type="button"
-                            class="btn btn-danger btn-delete-doc"
-                            data-doc-id="${escapeHtml(doc.doc_id)}"
-                            data-file-name="${escapeHtml(doc.file_name)}"
-                        >删除</button>
-                    </td>
-                </tr>
-            `;
-        }).join('');
+        return `
+          <tr>
+            <td>
+              <div class="doc-filename">${escapeHtml(doc.file_name)}</div>
+              <div class="doc-id-sub" title="${escapeHtml(doc.doc_id)}">${escapeHtml(doc.doc_id)}</div>
+              ${doc.error_message ? `<div class="doc-err-sub">${escapeHtml(doc.error_message)}</div>` : ''}
+            </td>
+            <td><span class="cat-tag">${escapeHtml(catLabel)}</span></td>
+            <td>${escapeHtml(entityText)}</td>
+            <td class="mono-cell">${escapeHtml(yearText)}</td>
+            <td class="mono-cell">${escapeHtml(countsText)}</td>
+            <td><span class="mini-status ${escapeHtml(statusKey)}">${escapeHtml(statusText)}</span></td>
+            <td class="mono-cell">${escapeHtml(updatedAt)}</td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-danger btn-delete-doc"
+                data-doc-id="${escapeHtml(doc.doc_id)}"
+                data-file-name="${escapeHtml(doc.file_name)}"
+              >删除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     docTableBody.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.btn-delete-doc');
-        if (!btn) return;
-        const docId = btn.getAttribute('data-doc-id');
-        const fileName = btn.getAttribute('data-file-name') || docId;
-        if (!docId) return;
+      const btn = e.target.closest('.btn-delete-doc');
+      if (!btn) return;
+      const docId = btn.getAttribute('data-doc-id');
+      const fileName = btn.getAttribute('data-file-name') || docId;
+      if (!docId) return;
 
-        const ok = confirm(
-            `确定要删除文档「${fileName}」吗？\n将同步级联删除 Milvus、MongoDB、PostgreSQL 与 MinIO 中的关联数据，此操作不可恢复。`
-        );
-        if (!ok) return;
+      const ok = confirm(
+        `确定要删除文档「${fileName}」吗？\n将同步级联删除 Milvus、MongoDB、PostgreSQL 与 MinIO 中的关联数据，此操作不可恢复。`
+      );
+      if (!ok) return;
 
-        btn.disabled = true;
-        btn.textContent = '删除中...';
-        try {
-            const res = await fetch(`${API_PREFIX}/documents/${encodeURIComponent(docId)}`, {
-                method: 'DELETE'
-            });
-            if (!res.ok) {
-                const detail = await extractErrorDetail(res, `删除失败 (HTTP ${res.status})`);
-                throw new Error(detail);
-            }
-            const data = await res.json();
-            const del = data.deleted || {};
-            showToast(
-                `已删除「${fileName}」（Milvus:${del.milvus || 0} / Mongo:${del.mongo_parents || 0} / PG:${del.pg_metrics || 0} / MinIO:${del.minio || 0}）`
-            );
-            await loadDocuments();
-        } catch (err) {
-            showToast(`删除失败：${err.message || err}`, true);
-            btn.disabled = false;
-            btn.textContent = '删除';
+      btn.disabled = true;
+      btn.textContent = '删除中...';
+      try {
+        const res = await fetch(`${API_PREFIX}/documents/${encodeURIComponent(docId)}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) {
+          const detail = await extractErrorDetail(res, `删除失败 (HTTP ${res.status})`);
+          throw new Error(detail);
         }
+        const data = await res.json();
+        const del = data.deleted || {};
+        showToast(
+          `已删除「${fileName}」（Milvus:${del.milvus || 0} / Mongo:${del.mongo_parents || 0} / PG:${del.pg_metrics || 0} / MinIO:${del.minio || 0}）`
+        );
+        await loadDocuments();
+      } catch (err) {
+        showToast(`删除失败：${err.message || err}`, true);
+        btn.disabled = false;
+        btn.textContent = '删除';
+      }
     });
 
     filterCategoryEl.addEventListener('change', loadDocuments);
@@ -1274,6 +1727,6 @@
     // 页面初始化
     checkHealth();
     loadDocuments();
-</script>
+  </script>
 </body>
 </html>
